@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: FAZ Cookie Manager 1.36.1\n"
+"Project-Id-Version: FAZ Cookie Manager 1.37.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/faz-cookie-manager\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-02T16:23:51+00:00\n"
+"POT-Creation-Date: 2026-11-07T14:44:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: faz-cookie-manager\n"
@@ -53,7 +53,7 @@ msgstr ""
 
 #: admin/class-admin.php:286
 #: admin/views/base.php:21
-#: frontend/class-frontend.php:4153
+#: frontend/class-frontend.php:4187
 #: frontend/modules/banner-rest/class-banner-rest.php:609
 msgid "Cookies"
 msgstr ""
@@ -96,7 +96,7 @@ msgid "Cookie Policy"
 msgstr ""
 
 #: admin/class-admin.php:321
-#: admin/class-admin.php:2936
+#: admin/class-admin.php:2959
 #: admin/views/base.php:25
 #: admin/views/dashboard.php:255
 #: admin/views/system-status.php:454
@@ -121,14 +121,14 @@ msgid "Setup"
 msgstr ""
 
 #: admin/class-admin.php:570
-#: admin/class-admin.php:2909
+#: admin/class-admin.php:2932
 #: admin/views/consent-logs.php:27
 #: admin/views/consent-logs.php:52
 msgid "Accepted"
 msgstr ""
 
 #: admin/class-admin.php:571
-#: admin/class-admin.php:2913
+#: admin/class-admin.php:2936
 #: admin/views/consent-logs.php:34
 #: admin/views/consent-logs.php:53
 msgid "Rejected"
@@ -139,22 +139,22 @@ msgid "total responses"
 msgstr ""
 
 #: admin/class-admin.php:574
-#: admin/class-admin.php:795
+#: admin/class-admin.php:818
 msgid "Settings saved successfully."
 msgstr ""
 
 #: admin/class-admin.php:575
-#: admin/class-admin.php:796
+#: admin/class-admin.php:819
 msgid "Failed to save settings."
 msgstr ""
 
 #: admin/class-admin.php:576
-#: admin/class-admin.php:794
+#: admin/class-admin.php:817
 msgid "Failed to load settings."
 msgstr ""
 
 #: admin/class-admin.php:579
-#: admin/class-admin.php:1062
+#: admin/class-admin.php:1085
 msgid "Saving…"
 msgstr ""
 
@@ -167,14 +167,14 @@ msgid "Cookie Name"
 msgstr ""
 
 #: admin/class-admin.php:593
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:694
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:714
 #: admin/views/cookies.php:176
 #: includes/class-cookie-table-shortcode.php:302
 msgid "Domain"
 msgstr ""
 
 #: admin/class-admin.php:594
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:695
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:715
 #: admin/views/cookies.php:177
 #: frontend/modules/shortcodes/class-shortcodes.php:285
 #: includes/class-cookie-table-shortcode.php:303
@@ -186,9 +186,9 @@ msgid "e.g. 1 year"
 msgstr ""
 
 #: admin/class-admin.php:596
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:696
-#: admin/views/banner.php:845
-#: admin/views/banner.php:893
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:716
+#: admin/views/banner.php:973
+#: admin/views/banner.php:1021
 #: admin/views/cookies.php:66
 #: admin/views/cookies.php:178
 #: admin/views/cookies.php:295
@@ -293,7 +293,7 @@ msgid "Edit"
 msgstr ""
 
 #: admin/class-admin.php:623
-#: admin/class-admin.php:1014
+#: admin/class-admin.php:1037
 msgid "Delete"
 msgstr ""
 
@@ -676,6 +676,7 @@ msgstr ""
 
 #: admin/class-admin.php:747
 #: admin/views/banner.php:358
+#: admin/views/banner.php:832
 msgid "Remove"
 msgstr ""
 
@@ -780,813 +781,901 @@ msgid "These colour pairs fall below the WCAG AA 4.5:1 minimum and may be hard t
 msgstr ""
 
 #: admin/class-admin.php:782
-msgid "Title vs banner background"
+msgid "The notice background is translucent: the contrast of the title, description and buttons also depends on the page behind the banner, so check it on your site."
 msgstr ""
 
 #: admin/class-admin.php:783
-msgid "Description vs banner background"
+msgid "Title vs banner background"
 msgstr ""
 
 #: admin/class-admin.php:784
-msgid "Link vs banner background"
+msgid "Description vs banner background"
 msgstr ""
 
 #: admin/class-admin.php:785
-msgid "Accept button text vs its background"
+msgid "Link vs banner background"
 msgstr ""
 
 #: admin/class-admin.php:786
-msgid "Reject button text vs its background"
+msgid "Accept button text vs its background"
 msgstr ""
 
 #: admin/class-admin.php:787
-msgid "Settings button text vs its background"
+msgid "Reject button text vs its background"
 msgstr ""
 
 #: admin/class-admin.php:788
-msgid "Save button text vs its background"
+msgid "Settings button text vs its background"
 msgstr ""
 
 #: admin/class-admin.php:789
-msgid "Category label vs banner background"
+msgid "Save button text vs its background"
 msgstr ""
 
 #: admin/class-admin.php:790
-msgid "Do Not Sell text vs banner background"
+msgid "Preference center Save button text vs its background"
+msgstr ""
+
+#: admin/class-admin.php:791
+msgid "Accept button text vs its hover background"
+msgstr ""
+
+#: admin/class-admin.php:792
+msgid "Reject button text vs its hover background"
+msgstr ""
+
+#: admin/class-admin.php:793
+msgid "Settings button text vs its hover background"
+msgstr ""
+
+#: admin/class-admin.php:794
+msgid "Save button text vs its hover background"
+msgstr ""
+
+#: admin/class-admin.php:795
+msgid "Select Brand Logo"
+msgstr ""
+
+#: admin/class-admin.php:796
+msgid "Uploading logo…"
 msgstr ""
 
 #: admin/class-admin.php:797
-#: admin/class-admin.php:925
-msgid "GVL updated."
+msgid "Logo uploaded successfully."
 msgstr ""
 
 #: admin/class-admin.php:798
-#: admin/class-admin.php:927
-msgid "Failed to update GVL."
+msgid "Drag & drop a logo image or browse"
 msgstr ""
 
 #: admin/class-admin.php:799
-msgid "Please enter a MaxMind license key first."
+msgid "Select Revisit Widget Image"
 msgstr ""
 
 #: admin/class-admin.php:800
-msgid "GeoIP database updated successfully."
+msgid "Uploading image…"
 msgstr ""
 
 #: admin/class-admin.php:801
-msgid "Failed to update database."
+msgid "Image uploaded successfully."
 msgstr ""
 
 #: admin/class-admin.php:802
-#: admin/class-admin.php:907
-#: admin/class-admin.php:2331
-msgid "No GVL data downloaded yet. Click \"Update GVL Now\" to download."
+msgid "Drag & drop an image or browse"
 msgstr ""
 
 #: admin/class-admin.php:803
-msgid "No GVL data available."
+msgid "Upload is not available."
 msgstr ""
 
-#: admin/class-admin.php:804
-#: admin/class-admin.php:928
-msgid "GVL Version: "
-msgstr ""
-
+#. translators: %s: maximum upload size in megabytes
 #: admin/class-admin.php:805
-#: admin/class-admin.php:929
-msgid "Vendors: "
+#, php-format
+msgid "File too large (max %s MB)."
 msgstr ""
 
 #: admin/class-admin.php:806
-#: admin/class-admin.php:930
-msgid "Last Updated: "
+msgid "Upload failed"
 msgstr ""
 
 #: admin/class-admin.php:807
-msgid "Database: "
+msgid "Upload succeeded but no media URL was returned."
 msgstr ""
 
-#: admin/class-admin.php:808
-msgid "{file} ({size} KB) - Last updated: {date}"
-msgstr ""
-
+#. translators: %s: error message
 #: admin/class-admin.php:809
-#: admin/class-admin.php:926
-msgid "GVL updated: v{version} ({count} vendors)"
+#, php-format
+msgid "Upload failed: %s"
 msgstr ""
 
 #: admin/class-admin.php:810
-msgid "No GeoIP database installed. Enter your license key and click \"Update Database\"."
+msgid "Use this image"
 msgstr ""
 
 #: admin/class-admin.php:811
-msgid "A/B testing needs at least 2 selected banner variants to run."
+msgid "Media library unavailable."
 msgstr ""
 
 #: admin/class-admin.php:812
-msgid "A/B testing is disabled while Cache Compatibility Mode is on."
+msgid "Category label vs banner background"
 msgstr ""
 
 #: admin/class-admin.php:813
+msgid "Do Not Sell text vs banner background"
+msgstr ""
+
+#: admin/class-admin.php:820
+#: admin/class-admin.php:948
+msgid "GVL updated."
+msgstr ""
+
+#: admin/class-admin.php:821
+#: admin/class-admin.php:950
+msgid "Failed to update GVL."
+msgstr ""
+
+#: admin/class-admin.php:822
+msgid "Please enter a MaxMind license key first."
+msgstr ""
+
+#: admin/class-admin.php:823
+msgid "GeoIP database updated successfully."
+msgstr ""
+
+#: admin/class-admin.php:824
+msgid "Failed to update database."
+msgstr ""
+
+#: admin/class-admin.php:825
+#: admin/class-admin.php:930
+#: admin/class-admin.php:2354
+msgid "No GVL data downloaded yet. Click \"Update GVL Now\" to download."
+msgstr ""
+
+#: admin/class-admin.php:826
+msgid "No GVL data available."
+msgstr ""
+
+#: admin/class-admin.php:827
+#: admin/class-admin.php:951
+msgid "GVL Version: "
+msgstr ""
+
+#: admin/class-admin.php:828
+#: admin/class-admin.php:952
+msgid "Vendors: "
+msgstr ""
+
+#: admin/class-admin.php:829
+#: admin/class-admin.php:953
+msgid "Last Updated: "
+msgstr ""
+
+#: admin/class-admin.php:830
+msgid "Database: "
+msgstr ""
+
+#: admin/class-admin.php:831
+msgid "{file} ({size} KB) - Last updated: {date}"
+msgstr ""
+
+#: admin/class-admin.php:832
+#: admin/class-admin.php:949
+msgid "GVL updated: v{version} ({count} vendors)"
+msgstr ""
+
+#: admin/class-admin.php:833
+msgid "No GeoIP database installed. Enter your license key and click \"Update Database\"."
+msgstr ""
+
+#: admin/class-admin.php:834
+msgid "A/B testing needs at least 2 selected banner variants to run."
+msgstr ""
+
+#: admin/class-admin.php:835
+msgid "A/B testing is disabled while Cache Compatibility Mode is on."
+msgstr ""
+
+#: admin/class-admin.php:836
 msgid "Jurisdiction enforcement keeps Cache Compatibility Mode itself inactive. Enable the cache-safe jurisdiction bootstrap to cache compatible pages without weakening enforcement."
 msgstr ""
 
-#: admin/class-admin.php:814
+#: admin/class-admin.php:837
 msgid "Cache Compatibility Mode applies the conservative IAB TCF default (GDPR applies) to every visitor instead of deciding by country."
 msgstr ""
 
-#: admin/class-admin.php:815
+#: admin/class-admin.php:838
 msgid "Loading your pages and looking for the link…"
 msgstr ""
 
-#: admin/class-admin.php:816
+#: admin/class-admin.php:839
 msgid "The check could not be run."
 msgstr ""
 
-#: admin/class-admin.php:817
+#: admin/class-admin.php:840
 msgid "The footer link has not been verified, so the revisit widget stays forced on. Use \"Check my site for a withdrawal link\" to confirm the link is there."
 msgstr ""
 
 #. translators: %s: comma-separated list of the entries that will not be saved.
-#: admin/class-admin.php:819
+#: admin/class-admin.php:842
 #, php-format
 msgid "These Trusted Alternate Domains entries are neither a domain nor an http(s) URL and will not be saved: %s"
 msgstr ""
 
-#: admin/class-admin.php:820
+#: admin/class-admin.php:843
 msgid "Save settings to check whether the bootstrap can activate."
 msgstr ""
 
-#: admin/class-admin.php:821
+#: admin/class-admin.php:844
 msgid "Bootstrap readiness could not be determined. Pages keep the safe no-cache fallback."
 msgstr ""
 
-#: admin/class-admin.php:825
+#: admin/class-admin.php:848
 msgid "Failed to load GCM settings."
 msgstr ""
 
-#: admin/class-admin.php:826
+#: admin/class-admin.php:849
 msgid "GCM settings saved successfully."
 msgstr ""
 
-#: admin/class-admin.php:827
+#: admin/class-admin.php:850
 msgid "Failed to save GCM settings."
 msgstr ""
 
 #. translators: %s: list of Google tag IDs.
-#: admin/class-admin.php:829
+#: admin/class-admin.php:852
 #, php-format
 msgid "Not saved, because they are not valid Google tag IDs: %s"
 msgstr ""
 
 #. translators: %s: list of Google tag IDs.
-#: admin/class-admin.php:831
+#: admin/class-admin.php:854
 #, php-format
 msgid "Your home page already loads %s outside this plugin. Remove the other copy, or the tag will be loaded twice."
 msgstr ""
 
 #. translators: %1$s: start index, %2$s: end index, %3$s: total entries
-#: admin/class-admin.php:836
+#: admin/class-admin.php:859
 #, php-format
 msgid "Showing %1$s\\u2013%2$s of %3$s"
 msgstr ""
 
-#: admin/class-admin.php:839
+#: admin/class-admin.php:862
 msgid "Age affirmed"
 msgstr ""
 
 #. translators: %s: service identifier, e.g. google-maps
-#: admin/class-admin.php:843
+#: admin/class-admin.php:866
 #, php-format
 msgid "GPC exception: %s"
 msgstr ""
 
 #. translators: %s: service identifier, e.g. google-maps
-#: admin/class-admin.php:847
+#: admin/class-admin.php:870
 #, php-format
 msgid "GPC exception: %s — verified"
 msgstr ""
 
 #. translators: %s: service identifier, e.g. google-maps
-#: admin/class-admin.php:851
+#: admin/class-admin.php:874
 #, php-format
 msgid "GPC exception: %s — unverified"
 msgstr ""
 
 #. translators: %s: service identifier, e.g. google-maps
-#: admin/class-admin.php:855
+#: admin/class-admin.php:878
 #, php-format
 msgid "GPC exception: %s — carried"
 msgstr ""
 
 #. translators: %s: service identifier, e.g. google-maps
-#: admin/class-admin.php:859
+#: admin/class-admin.php:882
 #, php-format
 msgid "GPC exception: %s — carried, unverified"
 msgstr ""
 
 #. translators: %s: service identifier, e.g. google-maps
-#: admin/class-admin.php:864
+#: admin/class-admin.php:887
 #, php-format
 msgid "GPC exception: %s — carried, not judged"
 msgstr ""
 
-#: admin/class-admin.php:866
+#: admin/class-admin.php:889
 msgid "The visitor's browser recorded this exception to Global Privacy Control; the server recorded no verdict on it in this row."
 msgstr ""
 
-#: admin/class-admin.php:867
+#: admin/class-admin.php:890
 msgid "The server found every circumstance this exception needs: the GPC signal, the grant in the consent cookie, and a blocked placeholder for this service on the page."
 msgstr ""
 
-#: admin/class-admin.php:868
+#: admin/class-admin.php:891
 msgid "The server could not corroborate the circumstances this exception needs. This does not prove it was forged, only that it could not be confirmed."
 msgstr ""
 
-#: admin/class-admin.php:869
+#: admin/class-admin.php:892
 msgid "Already recorded for this visitor in an earlier row and verified there; carried forward, not judged again."
 msgstr ""
 
-#: admin/class-admin.php:870
+#: admin/class-admin.php:893
 msgid "Already recorded for this visitor in an earlier row the server could not corroborate; carried forward with that verdict, not judged again."
 msgstr ""
 
-#: admin/class-admin.php:871
+#: admin/class-admin.php:894
 msgid "Already recorded for this visitor in an earlier row written before the server judged exceptions; carried forward with no verdict."
 msgstr ""
 
-#: admin/class-admin.php:874
+#: admin/class-admin.php:897
 msgid "Privacy signal, banner unanswered"
 msgstr ""
 
-#: admin/class-admin.php:879
+#: admin/class-admin.php:902
 msgid "Region the consent was enforced under (ISO 3166-2)."
 msgstr ""
 
-#: admin/class-admin.php:880
+#: admin/class-admin.php:903
 msgid "Country the consent was enforced under (ISO 3166-1)."
 msgstr ""
 
-#: admin/class-admin.php:881
+#: admin/class-admin.php:904
 msgid "Jurisdiction ruleset applied at consent time."
 msgstr ""
 
-#: admin/class-admin.php:882
+#: admin/class-admin.php:905
 msgid "The request carried a Global Privacy Control signal (Sec-GPC: 1)."
 msgstr ""
 
-#: admin/class-admin.php:883
+#: admin/class-admin.php:906
 msgid "The request carried a Do Not Track signal (DNT: 1)."
 msgstr ""
 
-#: admin/class-admin.php:884
+#: admin/class-admin.php:907
 msgid "IAB TCF TC String recorded with this consent:"
 msgstr ""
 
-#: admin/class-admin.php:885
+#: admin/class-admin.php:908
 msgid "IAB GPP string recorded with this consent:"
 msgstr ""
 
-#: admin/class-admin.php:886
+#: admin/class-admin.php:909
 msgid "Failed to load consent logs."
 msgstr ""
 
-#: admin/class-admin.php:887
+#: admin/class-admin.php:910
 msgid "No consent logs found."
 msgstr ""
 
-#: admin/class-admin.php:888
+#: admin/class-admin.php:911
 msgid "CSV exported successfully."
 msgstr ""
 
-#: admin/class-admin.php:889
+#: admin/class-admin.php:912
 msgid "Failed to export CSV."
 msgstr ""
 
-#: admin/class-admin.php:890
+#: admin/class-admin.php:913
 msgid "← Prev"
 msgstr ""
 
-#: admin/class-admin.php:891
+#: admin/class-admin.php:914
 msgid "Next →"
 msgstr ""
 
-#: admin/class-admin.php:895
+#: admin/class-admin.php:918
 msgid "Failed to load languages."
 msgstr ""
 
-#: admin/class-admin.php:896
+#: admin/class-admin.php:919
 msgid "No languages selected. Add one below."
 msgstr ""
 
-#: admin/class-admin.php:897
+#: admin/class-admin.php:920
 msgid "At least one language must be selected."
 msgstr ""
 
-#: admin/class-admin.php:898
+#: admin/class-admin.php:921
 msgid "Added"
 msgstr ""
 
-#: admin/class-admin.php:899
+#: admin/class-admin.php:922
 msgid "No languages found."
 msgstr ""
 
 #. translators: %s: language name
-#: admin/class-admin.php:901
+#: admin/class-admin.php:924
 #, php-format
 msgid "Remove %s"
 msgstr ""
 
-#: admin/class-admin.php:902
+#: admin/class-admin.php:925
 msgid "Languages saved successfully."
 msgstr ""
 
-#: admin/class-admin.php:903
+#: admin/class-admin.php:926
 msgid "Failed to save languages."
 msgstr ""
 
-#: admin/class-admin.php:908
+#: admin/class-admin.php:931
 msgid "Failed to load GVL status."
 msgstr ""
 
-#: admin/class-admin.php:909
+#: admin/class-admin.php:932
 msgid "Failed to load vendors. Make sure GVL is downloaded."
 msgstr ""
 
-#: admin/class-admin.php:910
+#: admin/class-admin.php:933
 msgid "No vendors found."
 msgstr ""
 
-#: admin/class-admin.php:911
+#: admin/class-admin.php:934
 msgid "Failed to load vendor details."
 msgstr ""
 
 #. translators: %1$d: current page, %2$d: total pages, %3$d: total vendor count
-#: admin/class-admin.php:913
+#: admin/class-admin.php:936
 #, php-format
 msgid "Page %1$d of %2$d (%3$d vendors)"
 msgstr ""
 
 #. translators: %d: number of selected vendors (singular)
-#: admin/class-admin.php:915
+#: admin/class-admin.php:938
 #, php-format
 msgid "Selected: %d vendor"
 msgstr ""
 
 #. translators: %d: number of selected vendors (plural)
-#: admin/class-admin.php:917
+#: admin/class-admin.php:940
 #, php-format
 msgid "Selected: %d vendors"
 msgstr ""
 
 #. translators: %d: number of vendors saved
-#: admin/class-admin.php:919
+#: admin/class-admin.php:942
 #, php-format
 msgid "Saved %d vendor(s)."
 msgstr ""
 
-#: admin/class-admin.php:920
+#: admin/class-admin.php:943
 msgid "Could not load your saved selection — reload before changing it."
 msgstr ""
 
-#: admin/class-admin.php:921
+#: admin/class-admin.php:944
 msgid "Your saved selection has not loaded yet — reload the page before saving."
 msgstr ""
 
-#: admin/class-admin.php:922
+#: admin/class-admin.php:945
 msgid "vendor(s) saved."
 msgstr ""
 
-#: admin/class-admin.php:923
+#: admin/class-admin.php:946
 msgid "Saved {count} vendor(s)."
 msgstr ""
 
-#: admin/class-admin.php:924
+#: admin/class-admin.php:947
 msgid "Failed to save selection."
 msgstr ""
 
-#: admin/class-admin.php:932
-#: admin/class-admin.php:1078
+#: admin/class-admin.php:955
+#: admin/class-admin.php:1101
 msgid "Scanning cookie inventory…"
 msgstr ""
 
-#: admin/class-admin.php:933
-#: admin/views/cookie-policy.php:194
+#: admin/class-admin.php:956
+#: admin/views/cookie-policy.php:201
 #: admin/views/gvl.php:52
 msgid "Loading saved selection…"
 msgstr ""
 
-#: admin/class-admin.php:934
+#: admin/class-admin.php:957
 msgid "Update the Global Vendor List first, then try Auto-detect again."
 msgstr ""
 
-#: admin/class-admin.php:935
-#: admin/class-admin.php:1079
+#: admin/class-admin.php:958
+#: admin/class-admin.php:1102
 msgid "No scanner data yet. Run the cookie scanner first."
 msgstr ""
 
-#: admin/class-admin.php:936
+#: admin/class-admin.php:959
 msgid "No matching ad-tech vendors were found in the scanned cookies."
 msgstr ""
 
 #. translators: %d: number of vendors pre-ticked from the cookie scan
-#: admin/class-admin.php:938
+#: admin/class-admin.php:961
 #, php-format
 msgid "Pre-ticked %d vendor(s) from cookie scan. Click Save Selection to apply."
 msgstr ""
 
 #. translators: %d: number of auto-detected vendors already in the selection
-#: admin/class-admin.php:940
+#: admin/class-admin.php:963
 #, php-format
 msgid "All %d auto-detected vendor(s) were already in your selection."
 msgstr ""
 
 #. translators: %1$d: number of newly pre-ticked vendors, %2$d: number already selected
-#: admin/class-admin.php:942
+#: admin/class-admin.php:965
 #, php-format
 msgid "Pre-ticked %1$d new vendor(s), %2$d were already selected. Click Save Selection to apply."
 msgstr ""
 
-#: admin/class-admin.php:943
+#: admin/class-admin.php:966
 msgid "Auto-detect failed. Check the cookie scanner and try again."
 msgstr ""
 
-#: admin/class-admin.php:947
+#: admin/class-admin.php:970
 msgid "Exporting..."
 msgstr ""
 
-#: admin/class-admin.php:948
+#: admin/class-admin.php:971
 msgid "Settings exported successfully."
 msgstr ""
 
-#: admin/class-admin.php:949
+#: admin/class-admin.php:972
 msgid "Export failed."
 msgstr ""
 
-#: admin/class-admin.php:950
+#: admin/class-admin.php:973
 msgid "Invalid JSON file."
 msgstr ""
 
-#: admin/class-admin.php:951
+#: admin/class-admin.php:974
 msgid "This file is not a FAZ Cookie Manager export."
 msgstr ""
 
-#: admin/class-admin.php:952
+#: admin/class-admin.php:975
 msgid "This will overwrite your current settings. Continue?"
 msgstr ""
 
-#: admin/class-admin.php:953
+#: admin/class-admin.php:976
 msgid "Importing..."
 msgstr ""
 
-#: admin/class-admin.php:954
+#: admin/class-admin.php:977
 msgid "Import completed successfully. Reloading..."
 msgstr ""
 
-#: admin/class-admin.php:955
+#: admin/class-admin.php:978
 msgid "Settings imported successfully."
 msgstr ""
 
 #. translators: %s: low-level error message surfaced from the import endpoint
-#: admin/class-admin.php:957
+#: admin/class-admin.php:980
 #, php-format
 msgid "Import failed: %s"
 msgstr ""
 
-#: admin/class-admin.php:961
+#: admin/class-admin.php:984
 msgid "Please select both start and end dates."
 msgstr ""
 
-#: admin/class-admin.php:962
+#: admin/class-admin.php:985
 msgid "Start date must be before end date."
 msgstr ""
 
-#: admin/class-admin.php:963
+#: admin/class-admin.php:986
 msgid "No category data yet."
 msgstr ""
 
-#: admin/class-admin.php:964
+#: admin/class-admin.php:987
 msgid "No consents recorded for these variants yet. Results appear once visitors respond to the banner."
 msgstr ""
 
 #. translators: {accepted}: accepted count, {total}: total consent count.
-#: admin/class-admin.php:966
+#: admin/class-admin.php:989
 msgid "{accepted} accepted of {total} consents"
 msgstr ""
 
-#: admin/class-admin.php:967
+#: admin/class-admin.php:990
 msgid "Could not load A/B test results."
 msgstr ""
 
-#: admin/class-admin.php:968
+#: admin/class-admin.php:991
 msgid "Last 24 Hours"
 msgstr ""
 
 #. translators: %s: date range label injected by JS
-#: admin/class-admin.php:969
+#: admin/class-admin.php:992
 #: admin/views/dashboard.php:89
 #: admin/views/dashboard.php:124
 #: admin/views/dashboard.php:216
 msgid "Last 7 Days"
 msgstr ""
 
-#: admin/class-admin.php:970
+#: admin/class-admin.php:993
 #: admin/views/dashboard.php:173
 msgid "Last 30 Days"
 msgstr ""
 
-#: admin/class-admin.php:971
+#: admin/class-admin.php:994
 msgid "Last Year"
 msgstr ""
 
-#: admin/class-admin.php:972
+#: admin/class-admin.php:995
 msgid "All Time"
 msgstr ""
 
 #. translators: %d: number of days.
-#: admin/class-admin.php:974
+#: admin/class-admin.php:997
 #, php-format
 msgid "Last %d Days"
 msgstr ""
 
-#: admin/class-admin.php:977
+#: admin/class-admin.php:1000
 msgid "Matching pages"
 msgstr ""
 
-#: admin/class-admin.php:978
+#: admin/class-admin.php:1001
 msgid "Searching pages…"
 msgstr ""
 
-#: admin/class-admin.php:979
+#: admin/class-admin.php:1002
 msgid "Use the arrow keys and Enter to choose a page."
 msgstr ""
 
-#: admin/class-admin.php:980
+#: admin/class-admin.php:1003
 msgid "No published pages found. You can enter a URL manually."
 msgstr ""
 
-#: admin/class-admin.php:981
+#: admin/class-admin.php:1004
 msgid "Page search is unavailable. You can enter a URL manually."
 msgstr ""
 
 #. translators: %s: selected language name.
-#: admin/class-admin.php:986
+#: admin/class-admin.php:1009
 #, php-format
 msgid "Cookie policy language: %s"
 msgstr ""
 
-#: admin/class-admin.php:987
+#: admin/class-admin.php:1010
 msgid "Starting scan…"
 msgstr ""
 
-#: admin/class-admin.php:988
+#: admin/class-admin.php:1011
 msgid "The scan could not be started. You can skip this step or run a full scan on the Cookies page."
 msgstr ""
 
-#: admin/class-admin.php:989
+#: admin/class-admin.php:1012
 msgid "Cookie scan could not be started."
 msgstr ""
 
-#: admin/class-admin.php:990
+#: admin/class-admin.php:1013
 msgid "The scanner could not load. You can skip this step and run a full scan on the Cookies page."
 msgstr ""
 
 #. translators: %d: number of cookies found by the scan.
-#: admin/class-admin.php:992
+#: admin/class-admin.php:1015
 #, php-format
 msgid "Scan complete — %d cookies found."
 msgstr ""
 
-#: admin/class-admin.php:993
+#: admin/class-admin.php:1016
 msgid "Scan complete. No new cookies were found."
 msgstr ""
 
-#: admin/class-admin.php:994
+#: admin/class-admin.php:1017
 msgid "Setup complete. Your cookie banner is ready."
 msgstr ""
 
-#: admin/class-admin.php:995
+#: admin/class-admin.php:1018
 #: admin/modules/settings/includes/class-onboarding.php:275
 #: admin/modules/settings/includes/class-onboarding.php:444
 msgid "Setup could not be saved. Please try again."
 msgstr ""
 
 #. translators: %s: name of the detected plugin (e.g. a cache plugin).
-#: admin/class-admin.php:997
+#: admin/class-admin.php:1020
 #, php-format
 msgid "Detected: %s"
 msgstr ""
 
-#: admin/class-admin.php:998
+#: admin/class-admin.php:1021
 msgid "Google tags detected on this site"
 msgstr ""
 
-#: admin/class-admin.php:999
+#: admin/class-admin.php:1022
 msgid "Found by the cookie scan"
 msgstr ""
 
-#: admin/class-admin.php:1000
+#: admin/class-admin.php:1023
 msgid "Active plugin detected"
 msgstr ""
 
-#: admin/class-admin.php:1001
+#: admin/class-admin.php:1024
 msgid "Currently always allowed"
 msgstr ""
 
-#: admin/class-admin.php:1005
+#: admin/class-admin.php:1028
 msgid "Status copied to clipboard!"
 msgstr ""
 
-#: admin/class-admin.php:1010
+#: admin/class-admin.php:1033
 msgid "Country"
 msgstr ""
 
-#: admin/class-admin.php:1011
+#: admin/class-admin.php:1034
 msgid "Ruleset override"
 msgstr ""
 
-#: admin/class-admin.php:1012
+#: admin/class-admin.php:1035
 msgid "Delta fields"
 msgstr ""
 
-#: admin/class-admin.php:1013
+#: admin/class-admin.php:1036
 msgid "Action"
 msgstr ""
 
-#: admin/class-admin.php:1015
+#: admin/class-admin.php:1038
 msgid "(auto-detect)"
 msgstr ""
 
 #. translators: %d: number of country overrides configured
-#: admin/class-admin.php:1017
+#: admin/class-admin.php:1040
 #, php-format
 msgid "%d override configured."
 msgstr ""
 
 #. translators: %d: number of country overrides configured
-#: admin/class-admin.php:1019
+#: admin/class-admin.php:1042
 #, php-format
 msgid "%d overrides configured."
 msgstr ""
 
-#: admin/class-admin.php:1020
+#: admin/class-admin.php:1043
 msgid "Add override"
 msgstr ""
 
-#: admin/class-admin.php:1021
+#: admin/class-admin.php:1044
 msgid "No per-country overrides configured. Rule-sets are resolved and enforced automatically per country and US state."
 msgstr ""
 
-#: admin/class-admin.php:1022
+#: admin/class-admin.php:1045
 msgid "Remove this override?"
 msgstr ""
 
-#: admin/class-admin.php:1024
+#: admin/class-admin.php:1047
 msgid "Runtime rule-set application"
 msgstr ""
 
-#: admin/class-admin.php:1025
-#: admin/class-admin.php:1034
+#: admin/class-admin.php:1048
+#: admin/class-admin.php:1057
 msgid "✅ active"
 msgstr ""
 
-#: admin/class-admin.php:1026
+#: admin/class-admin.php:1049
 msgid "⚠️ disabled by Geo-Targeting settings or the faz_geo_ruleset_runtime filter"
 msgstr ""
 
-#: admin/class-admin.php:1027
+#: admin/class-admin.php:1050
 msgid "Catalog rulesets"
 msgstr ""
 
-#: admin/class-admin.php:1028
+#: admin/class-admin.php:1051
 msgid "Fallback ruleset"
 msgstr ""
 
-#: admin/class-admin.php:1029
+#: admin/class-admin.php:1052
 msgid "ipinfo opt-in"
 msgstr ""
 
-#: admin/class-admin.php:1030
+#: admin/class-admin.php:1053
 msgid "ipinfo API key"
 msgstr ""
 
-#: admin/class-admin.php:1031
+#: admin/class-admin.php:1054
 msgid "Schema migration v2"
 msgstr ""
 
-#: admin/class-admin.php:1032
+#: admin/class-admin.php:1055
 msgid "Pending columns"
 msgstr ""
 
-#: admin/class-admin.php:1033
+#: admin/class-admin.php:1056
 msgid "Migration disabled"
 msgstr ""
 
-#: admin/class-admin.php:1035
+#: admin/class-admin.php:1058
 msgid "⚪ disabled"
 msgstr ""
 
-#: admin/class-admin.php:1036
+#: admin/class-admin.php:1059
 msgid "✅ configured"
 msgstr ""
 
-#: admin/class-admin.php:1037
+#: admin/class-admin.php:1060
 msgid "⚪ not set"
 msgstr ""
 
-#: admin/class-admin.php:1038
+#: admin/class-admin.php:1061
 msgid "✅ complete"
 msgstr ""
 
-#: admin/class-admin.php:1039
+#: admin/class-admin.php:1062
 msgid "⚠️ incomplete"
 msgstr ""
 
-#: admin/class-admin.php:1041
+#: admin/class-admin.php:1064
 msgid "Resolved ruleset"
 msgstr ""
 
-#: admin/class-admin.php:1042
+#: admin/class-admin.php:1065
 msgid "Full ruleset JSON"
 msgstr ""
 
-#: admin/class-admin.php:1044
+#: admin/class-admin.php:1067
 msgid "Settings saved."
 msgstr ""
 
-#: admin/class-admin.php:1045
+#: admin/class-admin.php:1068
 msgid "API key"
 msgstr ""
 
-#: admin/class-admin.php:1046
+#: admin/class-admin.php:1069
 msgid "(stored — leave blank to keep)"
 msgstr ""
 
-#: admin/class-admin.php:1047
+#: admin/class-admin.php:1070
 msgid "token from ipinfo.io/account/token"
 msgstr ""
 
-#: admin/class-admin.php:1048
+#: admin/class-admin.php:1071
 msgid "Enable ipinfo.io VPN detection"
 msgstr ""
 
-#: admin/class-admin.php:1049
+#: admin/class-admin.php:1072
 msgid "I attest to having a DPF / SCC / DPA agreement with ipinfo.io for cross-border data transfer of EU/UK visitor IPs (required for opt-in)"
 msgstr ""
 
-#: admin/class-admin.php:1051
+#: admin/class-admin.php:1074
 msgid "I attest to having a Standard Contract (PIPL Art. 38) or CAC security assessment (Art. 40) for cross-border data transfers OF data subject to PIPL, OR to not process any data that requires such mechanisms."
 msgstr ""
 
 #. translators: %1$s: localised timestamp, %2$s: WP user id of the attesting admin
-#: admin/class-admin.php:1053
+#: admin/class-admin.php:1076
 #, php-format
 msgid "Attested at %1$s by user ID %2$s"
 msgstr ""
 
-#: admin/class-admin.php:1055
+#: admin/class-admin.php:1078
 msgid "Save"
 msgstr ""
 
 #. translators: %s: low-level error message from the REST endpoint
-#: admin/class-admin.php:1057
+#: admin/class-admin.php:1080
 #, php-format
 msgid "Error: %s"
 msgstr ""
 
-#: admin/class-admin.php:1061
+#: admin/class-admin.php:1084
 msgid "Load failed"
 msgstr ""
 
-#: admin/class-admin.php:1063
+#: admin/class-admin.php:1086
 msgid "Saved."
 msgstr ""
 
-#: admin/class-admin.php:1064
+#: admin/class-admin.php:1087
 msgid "Save failed"
 msgstr ""
 
-#: admin/class-admin.php:1065
+#: admin/class-admin.php:1088
 msgid "Preview failed"
 msgstr ""
 
-#: admin/class-admin.php:1066
+#: admin/class-admin.php:1089
 msgid "The generator could not start on this page. Please reload; if it persists, a plugin or theme conflict is likely."
 msgstr ""
 
-#: admin/class-admin.php:1068
+#: admin/class-admin.php:1091
 msgid "Version confirmed. Existing consents are unchanged."
 msgstr ""
 
-#: admin/class-admin.php:1069
+#: admin/class-admin.php:1092
 msgid "All returning visitors will be shown the consent banner again on their next visit. Continue?"
 msgstr ""
 
-#: admin/class-admin.php:1070
+#: admin/class-admin.php:1093
 msgid "Consents invalidated — returning visitors will be asked again."
 msgstr ""
 
-#: admin/class-admin.php:1073
+#: admin/class-admin.php:1096
 #: admin/views/dashboard.php:222
 #: admin/views/geo-routing.php:56
 #: admin/views/geo-routing.php:67
@@ -1596,722 +1685,722 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
-#: admin/class-admin.php:1074
+#: admin/class-admin.php:1097
 msgid "Could not load the sections."
 msgstr ""
 
-#: admin/class-admin.php:1075
+#: admin/class-admin.php:1098
 msgid "No template ships for this language, so the sections below show the bundled fallback. What you write is still stored against the language you picked."
 msgstr ""
 
-#: admin/class-admin.php:1076
+#: admin/class-admin.php:1099
 msgid "Detected"
 msgstr ""
 
-#: admin/class-admin.php:1077
+#: admin/class-admin.php:1100
 msgid "The cookie scanner observed a tracking domain for this service on your site."
 msgstr ""
 
-#: admin/class-admin.php:1080
+#: admin/class-admin.php:1103
 msgid "No matching services found among scanned cookies."
 msgstr ""
 
 #. translators: %d: number of detected services already selected
-#: admin/class-admin.php:1082
+#: admin/class-admin.php:1105
 #, php-format
 msgid "All %d detected service(s) are already selected."
 msgstr ""
 
-#: admin/class-admin.php:1083
+#: admin/class-admin.php:1106
 msgid "Detected services left unticked, as you set them."
 msgstr ""
 
 #. translators: %1$d: number of newly pre-ticked services, %2$d: number of services already selected
-#: admin/class-admin.php:1085
+#: admin/class-admin.php:1108
 #, php-format
 msgid "Pre-ticked %1$d new service(s), %2$d were already selected. Click Save to commit."
 msgstr ""
 
-#: admin/class-admin.php:1086
+#: admin/class-admin.php:1109
 msgid "Auto-detect failed"
 msgstr ""
 
-#: admin/class-admin.php:1088
+#: admin/class-admin.php:1111
 msgid "Analytics"
 msgstr ""
 
-#: admin/class-admin.php:1089
+#: admin/class-admin.php:1112
 msgid "Heatmaps & session recording"
 msgstr ""
 
-#: admin/class-admin.php:1090
+#: admin/class-admin.php:1113
 msgid "Advertising pixels"
 msgstr ""
 
-#: admin/class-admin.php:1091
+#: admin/class-admin.php:1114
 msgid "CDN, edge & performance"
 msgstr ""
 
-#: admin/class-admin.php:1092
+#: admin/class-admin.php:1115
 msgid "Anti-bot & forms"
 msgstr ""
 
-#: admin/class-admin.php:1093
+#: admin/class-admin.php:1116
 msgid "Maps, embeds & media"
 msgstr ""
 
-#: admin/class-admin.php:1094
+#: admin/class-admin.php:1117
 msgid "Chat & support"
 msgstr ""
 
-#: admin/class-admin.php:1095
+#: admin/class-admin.php:1118
 msgid "Email & marketing automation"
 msgstr ""
 
-#: admin/class-admin.php:1096
+#: admin/class-admin.php:1119
 msgid "Payments & commerce"
 msgstr ""
 
-#: admin/class-admin.php:1097
+#: admin/class-admin.php:1120
 msgid "Social sign-in & auth"
 msgstr ""
 
-#: admin/class-admin.php:1098
+#: admin/class-admin.php:1121
 msgid "Error & RUM monitoring"
 msgstr ""
 
-#: admin/class-admin.php:1099
+#: admin/class-admin.php:1122
 msgid "Personalisation & A/B testing"
 msgstr ""
 
-#: admin/class-admin.php:1100
+#: admin/class-admin.php:1123
 msgid "Push notifications"
 msgstr ""
 
-#: admin/class-admin.php:1104
+#: admin/class-admin.php:1127
 msgid "Google Analytics 4"
 msgstr ""
 
-#: admin/class-admin.php:1105
+#: admin/class-admin.php:1128
 msgid "Google Tag Manager"
 msgstr ""
 
-#: admin/class-admin.php:1106
+#: admin/class-admin.php:1129
 msgid "Matomo Analytics"
 msgstr ""
 
-#: admin/class-admin.php:1107
+#: admin/class-admin.php:1130
 msgid "Plausible Analytics"
 msgstr ""
 
-#: admin/class-admin.php:1108
+#: admin/class-admin.php:1131
 msgid "Mixpanel"
 msgstr ""
 
-#: admin/class-admin.php:1109
+#: admin/class-admin.php:1132
 msgid "Amplitude"
 msgstr ""
 
-#: admin/class-admin.php:1110
+#: admin/class-admin.php:1133
 msgid "Heap"
 msgstr ""
 
-#: admin/class-admin.php:1111
+#: admin/class-admin.php:1134
 msgid "Fathom Analytics"
 msgstr ""
 
-#: admin/class-admin.php:1112
+#: admin/class-admin.php:1135
 msgid "Statcounter"
 msgstr ""
 
-#: admin/class-admin.php:1114
+#: admin/class-admin.php:1137
 msgid "Hotjar"
 msgstr ""
 
-#: admin/class-admin.php:1115
+#: admin/class-admin.php:1138
 #: admin/views/system-status.php:470
 msgid "Microsoft Clarity"
 msgstr ""
 
-#: admin/class-admin.php:1116
+#: admin/class-admin.php:1139
 msgid "Mouseflow"
 msgstr ""
 
-#: admin/class-admin.php:1117
+#: admin/class-admin.php:1140
 msgid "Smartlook"
 msgstr ""
 
-#: admin/class-admin.php:1118
+#: admin/class-admin.php:1141
 msgid "Lucky Orange"
 msgstr ""
 
-#: admin/class-admin.php:1119
+#: admin/class-admin.php:1142
 msgid "FullStory"
 msgstr ""
 
-#: admin/class-admin.php:1120
+#: admin/class-admin.php:1143
 msgid "LogRocket"
 msgstr ""
 
-#: admin/class-admin.php:1121
+#: admin/class-admin.php:1144
 msgid "Crazy Egg"
 msgstr ""
 
-#: admin/class-admin.php:1123
+#: admin/class-admin.php:1146
 msgid "Google Ads"
 msgstr ""
 
-#: admin/class-admin.php:1124
+#: admin/class-admin.php:1147
 msgid "Meta (Facebook) Pixel"
 msgstr ""
 
-#: admin/class-admin.php:1125
+#: admin/class-admin.php:1148
 msgid "TikTok Pixel"
 msgstr ""
 
-#: admin/class-admin.php:1126
+#: admin/class-admin.php:1149
 msgid "LinkedIn Insight Tag"
 msgstr ""
 
-#: admin/class-admin.php:1127
+#: admin/class-admin.php:1150
 #: admin/views/system-status.php:469
 msgid "Microsoft UET"
 msgstr ""
 
-#: admin/class-admin.php:1128
+#: admin/class-admin.php:1151
 msgid "Twitter (X) Pixel"
 msgstr ""
 
-#: admin/class-admin.php:1129
+#: admin/class-admin.php:1152
 msgid "Pinterest Tag"
 msgstr ""
 
-#: admin/class-admin.php:1130
+#: admin/class-admin.php:1153
 msgid "Reddit Pixel"
 msgstr ""
 
-#: admin/class-admin.php:1131
+#: admin/class-admin.php:1154
 msgid "Snapchat Pixel"
 msgstr ""
 
-#: admin/class-admin.php:1132
+#: admin/class-admin.php:1155
 msgid "Quora Pixel"
 msgstr ""
 
-#: admin/class-admin.php:1133
+#: admin/class-admin.php:1156
 msgid "Outbrain"
 msgstr ""
 
-#: admin/class-admin.php:1134
+#: admin/class-admin.php:1157
 msgid "Taboola"
 msgstr ""
 
-#: admin/class-admin.php:1135
+#: admin/class-admin.php:1158
 msgid "Criteo"
 msgstr ""
 
-#: admin/class-admin.php:1137
+#: admin/class-admin.php:1160
 msgid "Cloudflare"
 msgstr ""
 
-#: admin/class-admin.php:1138
+#: admin/class-admin.php:1161
 msgid "Fastly"
 msgstr ""
 
-#: admin/class-admin.php:1139
+#: admin/class-admin.php:1162
 msgid "Akamai"
 msgstr ""
 
-#: admin/class-admin.php:1140
+#: admin/class-admin.php:1163
 msgid "Amazon CloudFront"
 msgstr ""
 
-#: admin/class-admin.php:1141
+#: admin/class-admin.php:1164
 msgid "BunnyCDN"
 msgstr ""
 
-#: admin/class-admin.php:1142
+#: admin/class-admin.php:1165
 msgid "jsDelivr"
 msgstr ""
 
-#: admin/class-admin.php:1144
+#: admin/class-admin.php:1167
 msgid "Google reCAPTCHA"
 msgstr ""
 
-#: admin/class-admin.php:1145
+#: admin/class-admin.php:1168
 msgid "hCaptcha"
 msgstr ""
 
-#: admin/class-admin.php:1146
+#: admin/class-admin.php:1169
 msgid "Cloudflare Turnstile"
 msgstr ""
 
-#: admin/class-admin.php:1147
+#: admin/class-admin.php:1170
 msgid "Akismet"
 msgstr ""
 
-#: admin/class-admin.php:1149
+#: admin/class-admin.php:1172
 msgid "Google Maps"
 msgstr ""
 
-#: admin/class-admin.php:1150
+#: admin/class-admin.php:1173
 msgid "Mapbox"
 msgstr ""
 
-#: admin/class-admin.php:1151
+#: admin/class-admin.php:1174
 msgid "OpenStreetMap"
 msgstr ""
 
-#: admin/class-admin.php:1152
+#: admin/class-admin.php:1175
 msgid "YouTube (embed)"
 msgstr ""
 
-#: admin/class-admin.php:1153
+#: admin/class-admin.php:1176
 msgid "Vimeo (embed)"
 msgstr ""
 
-#: admin/class-admin.php:1154
+#: admin/class-admin.php:1177
 msgid "Twitter / X (embed)"
 msgstr ""
 
-#: admin/class-admin.php:1155
+#: admin/class-admin.php:1178
 msgid "Instagram (embed)"
 msgstr ""
 
-#: admin/class-admin.php:1156
+#: admin/class-admin.php:1179
 msgid "Spotify (embed)"
 msgstr ""
 
-#: admin/class-admin.php:1157
+#: admin/class-admin.php:1180
 msgid "SoundCloud (embed)"
 msgstr ""
 
-#: admin/class-admin.php:1158
+#: admin/class-admin.php:1181
 msgid "Wistia"
 msgstr ""
 
-#: admin/class-admin.php:1159
+#: admin/class-admin.php:1182
 msgid "Brightcove"
 msgstr ""
 
-#: admin/class-admin.php:1160
+#: admin/class-admin.php:1183
 msgid "JW Player"
 msgstr ""
 
-#: admin/class-admin.php:1162
+#: admin/class-admin.php:1185
 msgid "Intercom"
 msgstr ""
 
-#: admin/class-admin.php:1163
+#: admin/class-admin.php:1186
 msgid "Zendesk Chat"
 msgstr ""
 
-#: admin/class-admin.php:1164
+#: admin/class-admin.php:1187
 msgid "Crisp"
 msgstr ""
 
-#: admin/class-admin.php:1165
+#: admin/class-admin.php:1188
 msgid "LiveChat"
 msgstr ""
 
-#: admin/class-admin.php:1166
+#: admin/class-admin.php:1189
 msgid "Tawk.to"
 msgstr ""
 
-#: admin/class-admin.php:1167
+#: admin/class-admin.php:1190
 msgid "Drift"
 msgstr ""
 
-#: admin/class-admin.php:1168
+#: admin/class-admin.php:1191
 msgid "HubSpot Chat"
 msgstr ""
 
-#: admin/class-admin.php:1169
+#: admin/class-admin.php:1192
 msgid "Tidio"
 msgstr ""
 
-#: admin/class-admin.php:1171
+#: admin/class-admin.php:1194
 msgid "Mailchimp"
 msgstr ""
 
-#: admin/class-admin.php:1172
+#: admin/class-admin.php:1195
 msgid "ActiveCampaign"
 msgstr ""
 
-#: admin/class-admin.php:1173
+#: admin/class-admin.php:1196
 msgid "ConvertKit / Kit"
 msgstr ""
 
-#: admin/class-admin.php:1174
+#: admin/class-admin.php:1197
 msgid "HubSpot"
 msgstr ""
 
-#: admin/class-admin.php:1175
+#: admin/class-admin.php:1198
 msgid "Brevo (Sendinblue)"
 msgstr ""
 
-#: admin/class-admin.php:1176
+#: admin/class-admin.php:1199
 msgid "Klaviyo"
 msgstr ""
 
-#: admin/class-admin.php:1177
+#: admin/class-admin.php:1200
 msgid "Salesforce Pardot"
 msgstr ""
 
-#: admin/class-admin.php:1178
+#: admin/class-admin.php:1201
 msgid "Adobe Marketo Engage"
 msgstr ""
 
-#: admin/class-admin.php:1179
+#: admin/class-admin.php:1202
 msgid "Adobe Analytics"
 msgstr ""
 
-#: admin/class-admin.php:1181
+#: admin/class-admin.php:1204
 msgid "Stripe"
 msgstr ""
 
-#: admin/class-admin.php:1182
+#: admin/class-admin.php:1205
 msgid "PayPal"
 msgstr ""
 
-#: admin/class-admin.php:1183
+#: admin/class-admin.php:1206
 msgid "Square"
 msgstr ""
 
-#: admin/class-admin.php:1184
+#: admin/class-admin.php:1207
 msgid "Shopify"
 msgstr ""
 
-#: admin/class-admin.php:1186
+#: admin/class-admin.php:1209
 msgid "Sign in with Google"
 msgstr ""
 
-#: admin/class-admin.php:1187
+#: admin/class-admin.php:1210
 msgid "Sign in with Apple"
 msgstr ""
 
-#: admin/class-admin.php:1188
+#: admin/class-admin.php:1211
 msgid "Sign in with Facebook"
 msgstr ""
 
-#: admin/class-admin.php:1189
+#: admin/class-admin.php:1212
 msgid "Auth0"
 msgstr ""
 
-#: admin/class-admin.php:1190
+#: admin/class-admin.php:1213
 msgid "Okta"
 msgstr ""
 
-#: admin/class-admin.php:1192
+#: admin/class-admin.php:1215
 msgid "Sentry"
 msgstr ""
 
-#: admin/class-admin.php:1193
+#: admin/class-admin.php:1216
 msgid "New Relic"
 msgstr ""
 
-#: admin/class-admin.php:1194
+#: admin/class-admin.php:1217
 msgid "Datadog"
 msgstr ""
 
-#: admin/class-admin.php:1195
+#: admin/class-admin.php:1218
 msgid "Bugsnag"
 msgstr ""
 
-#: admin/class-admin.php:1196
+#: admin/class-admin.php:1219
 msgid "Raygun"
 msgstr ""
 
-#: admin/class-admin.php:1198
+#: admin/class-admin.php:1221
 msgid "Optimizely"
 msgstr ""
 
-#: admin/class-admin.php:1199
+#: admin/class-admin.php:1222
 msgid "VWO"
 msgstr ""
 
-#: admin/class-admin.php:1200
+#: admin/class-admin.php:1223
 msgid "Convert.com"
 msgstr ""
 
-#: admin/class-admin.php:1201
+#: admin/class-admin.php:1224
 msgid "AB Tasty"
 msgstr ""
 
-#: admin/class-admin.php:1203
+#: admin/class-admin.php:1226
 msgid "OneSignal"
 msgstr ""
 
-#: admin/class-admin.php:1204
+#: admin/class-admin.php:1227
 msgid "Pushwoosh"
 msgstr ""
 
-#: admin/class-admin.php:1205
+#: admin/class-admin.php:1228
 msgid "Firebase Cloud Messaging"
 msgstr ""
 
-#: admin/class-admin.php:1624
-#: admin/class-admin.php:1625
-#: admin/class-admin.php:1654
-#: admin/class-admin.php:1655
+#: admin/class-admin.php:1647
+#: admin/class-admin.php:1648
+#: admin/class-admin.php:1677
+#: admin/class-admin.php:1678
 msgid "FAZ Cookie"
 msgstr ""
 
-#: admin/class-admin.php:1676
+#: admin/class-admin.php:1699
 msgid "FAZ Cookie Manager — Network"
 msgstr ""
 
-#: admin/class-admin.php:1678
+#: admin/class-admin.php:1701
 msgid "Multisite Configuration"
 msgstr ""
 
-#: admin/class-admin.php:1679
+#: admin/class-admin.php:1702
 msgid "FAZ Cookie Manager is network-activated. Each subsite has its own independent configuration."
 msgstr ""
 
-#: admin/class-admin.php:1680
+#: admin/class-admin.php:1703
 msgid "Navigate to each subsite's admin panel to configure the cookie banner, categories, and settings."
 msgstr ""
 
-#: admin/class-admin.php:1682
+#: admin/class-admin.php:1705
 msgid "Active Sites"
 msgstr ""
 
-#: admin/class-admin.php:1686
+#: admin/class-admin.php:1709
 msgid "Site"
 msgstr ""
 
-#: admin/class-admin.php:1687
+#: admin/class-admin.php:1710
 #: admin/views/banner.php:211
 msgid "Banner Status"
 msgstr ""
 
-#: admin/class-admin.php:1688
+#: admin/class-admin.php:1711
 #: admin/views/cookies.php:179
 #: admin/views/cookies.php:261
 msgid "Actions"
 msgstr ""
 
-#: admin/class-admin.php:1725
+#: admin/class-admin.php:1748
 msgid "Active"
 msgstr ""
 
-#: admin/class-admin.php:1727
+#: admin/class-admin.php:1750
 msgid "Inactive"
 msgstr ""
 
-#: admin/class-admin.php:1730
+#: admin/class-admin.php:1753
 msgid "Configure"
 msgstr ""
 
-#: admin/class-admin.php:1973
+#: admin/class-admin.php:1996
 msgid "WooCommerce detected"
 msgstr ""
 
-#: admin/class-admin.php:1974
+#: admin/class-admin.php:1997
 msgid "FAZ Cookie Manager automatically whitelists WooCommerce core scripts and payment gateway scripts (PayPal, Stripe, Mollie, etc.) on checkout and cart pages so your store keeps working. This can be customised via the"
 msgstr ""
 
-#: admin/class-admin.php:1975
+#: admin/class-admin.php:1998
 msgid "and"
 msgstr ""
 
-#: admin/class-admin.php:1976
+#: admin/class-admin.php:1999
 msgid "filters."
 msgstr ""
 
-#: admin/class-admin.php:1978
-#: admin/class-admin.php:2130
-#: admin/class-admin.php:2601
-#: admin/class-admin.php:2641
-#: admin/class-admin.php:2711
+#: admin/class-admin.php:2001
+#: admin/class-admin.php:2153
+#: admin/class-admin.php:2624
+#: admin/class-admin.php:2664
+#: admin/class-admin.php:2734
 msgid "Dismiss this notice"
 msgstr ""
 
-#: admin/class-admin.php:2074
+#: admin/class-admin.php:2097
 msgid "Instagram Feed is handling its own consent"
 msgstr ""
 
-#: admin/class-admin.php:2075
+#: admin/class-admin.php:2098
 msgid "Its GDPR setting is set to Yes, so it serves local copies of images and never contacts Instagram. There is nothing left to block, so your cookie settings do not apply to that feed — and a visitor accepting will not restore the connection either, because Instagram Feed's restriction does not depend on consent."
 msgstr ""
 
-#: admin/class-admin.php:2078
+#: admin/class-admin.php:2101
 #: admin/modules/cookies/api/class-cookies-api.php:1187
 msgid "Open Instagram Feed settings"
 msgstr ""
 
-#: admin/class-admin.php:2079
-#: admin/class-admin.php:2375
+#: admin/class-admin.php:2102
+#: admin/class-admin.php:2398
 #: admin/views/dashboard.php:32
 msgid "Dismiss"
 msgstr ""
 
-#: admin/class-admin.php:2082
+#: admin/class-admin.php:2105
 msgid "Set it to Automatic or No there if you would rather the visitor's choice decided whether that feed loads."
 msgstr ""
 
-#: admin/class-admin.php:2122
+#: admin/class-admin.php:2145
 msgid "Payment plugin detected"
 msgstr ""
 
 #. translators: %s: comma-separated list of detected payment plugin names.
-#: admin/class-admin.php:2125
+#: admin/class-admin.php:2148
 #, php-format
 msgid "FAZ Cookie Manager blocks payment provider scripts (PayPal, Stripe, …) until consent, so a payment form in %s can fail with an error like \"paypal is not defined\" until you authorise the provider. If your payment forms are broken, enable the specific gateway under Settings → Script Blocking → Payment gateways (it loads that provider's scripts before consent — your decision and responsibility)."
 msgstr ""
 
-#: admin/class-admin.php:2128
+#: admin/class-admin.php:2151
 msgid "Open settings"
 msgstr ""
 
-#: admin/class-admin.php:2158
+#: admin/class-admin.php:2181
 msgid "Cookie definitions are using the built-in snapshot. Download the latest version from GitHub for improved categorization."
 msgstr ""
 
-#: admin/class-admin.php:2160
+#: admin/class-admin.php:2183
 msgid "Update Cookie Definitions"
 msgstr ""
 
-#: admin/class-admin.php:2237
+#: admin/class-admin.php:2260
 msgid "Visitors under an opt-in privacy law are seeing an opt-in version of your banner."
 msgstr ""
 
-#: admin/class-admin.php:2238
+#: admin/class-admin.php:2261
 msgid "No active GDPR banner covers every country. Visitors who need opt-in consent and have no matching GDPR banner see an opt-in version of your banner, with Accept and Reject buttons and your policy links. Optional cookies stay blocked until they choose. Add a global GDPR banner to use your own wording for them."
 msgstr ""
 
-#: admin/class-admin.php:2241
+#: admin/class-admin.php:2264
 msgid "No working country source is available, so every visitor receives the protective opt-in fallback."
 msgstr ""
 
-#: admin/class-admin.php:2250
+#: admin/class-admin.php:2273
 msgid "Already made a choice? The banner normally stays closed. Check it here to reopen it for your administrator account without clearing consent or changing other visitors' choices."
 msgstr ""
 
-#: admin/class-admin.php:2252
+#: admin/class-admin.php:2275
 msgid "Check the banner on your site"
 msgstr ""
 
-#: admin/class-admin.php:2254
+#: admin/class-admin.php:2277
 msgid "Open banner settings"
 msgstr ""
 
-#: admin/class-admin.php:2256
+#: admin/class-admin.php:2279
 msgid "Open geolocation settings"
 msgstr ""
 
 #. translators: %d: number of new cookies found
-#: admin/class-admin.php:2279
+#: admin/class-admin.php:2302
 #, php-format
 msgid "Scheduled scan found %d new cookie(s)."
 msgstr ""
 
-#: admin/class-admin.php:2283
+#: admin/class-admin.php:2306
 msgid "Review now"
 msgstr ""
 
-#: admin/class-admin.php:2329
+#: admin/class-admin.php:2352
 #: admin/views/settings.php:535
 #: admin/views/setup.php:201
 msgid "IAB TCF"
 msgstr ""
 
-#: admin/class-admin.php:2330
+#: admin/class-admin.php:2353
 #: admin/modules/gvl/api/class-api.php:399
 msgid "GVL data not available. Please update GVL first."
 msgstr ""
 
-#: admin/class-admin.php:2333
-#: admin/class-admin.php:2373
+#: admin/class-admin.php:2356
+#: admin/class-admin.php:2396
 msgid "Go to Vendor List"
 msgstr ""
 
 #. translators: %s: comma-separated list of service names
-#: admin/class-admin.php:2367
+#: admin/class-admin.php:2390
 #, php-format
 msgid "FAZ Cookie Manager detected services on your site that are not covered by any selected IAB vendor: %s."
 msgstr ""
 
-#: admin/class-admin.php:2371
+#: admin/class-admin.php:2394
 msgid "Add the matching vendors to ensure proper TCF consent for these services."
 msgstr ""
 
-#: admin/class-admin.php:2503
+#: admin/class-admin.php:2526
 msgid "FAZ Cookie Manager — Geo-routing is on but has no effect"
 msgstr ""
 
-#: admin/class-admin.php:2504
+#: admin/class-admin.php:2527
 msgid "Geo-routing is enabled in Settings with \"Hide banner outside target regions\" as the default behaviour, but no target regions are selected and none of your banners has a target-countries list. In this configuration the plugin tells the CDN that every page is country-dependent (so no full-page cache is kept) while the geo-routing gate has nothing to target, so it can never actually fire. The most common symptom is \"X-Cdn-Cache-Status: MISS\" on every page, and a Lighthouse drop."
 msgstr ""
 
-#: admin/class-admin.php:2505
+#: admin/class-admin.php:2528
 msgid "Read this before you disable it: Geo-routing does two jobs. It picks a per-country banner, and it applies the jurisdiction ruleset resolved from the visitor's country, out of the plugin's whole catalogue — GDPR, UK GDPR, the US state laws, and the rest. Turning it off restores full-page caching and stops both. Every visitor is then handled by whatever law your active banner itself is set to, wherever they are — so if that banner is set to an opt-out law such as CCPA, nothing is blocked before consent, including for visitors in the EEA."
 msgstr ""
 
-#: admin/class-admin.php:2506
+#: admin/class-admin.php:2529
 msgid "So: disable Geo-routing if your site serves one jurisdiction and your banner is already configured for it, and you want the cache back. Keep it on if you rely on the plugin to apply the right law per country — in that case select one or more target regions in Settings → Geolocation, or add a target-countries list to at least one banner, and the warning will clear on its own."
 msgstr ""
 
-#: admin/class-admin.php:2510
-#: admin/class-admin.php:2552
+#: admin/class-admin.php:2533
+#: admin/class-admin.php:2575
 msgid "Disable Geo-routing now"
 msgstr ""
 
-#: admin/class-admin.php:2512
+#: admin/class-admin.php:2535
 msgid "Open Geo-routing settings"
 msgstr ""
 
-#: admin/class-admin.php:2550
+#: admin/class-admin.php:2573
 msgid "Disabling…"
 msgstr ""
 
-#: admin/class-admin.php:2551
+#: admin/class-admin.php:2574
 msgid "Geo-routing disabled. The CDN cache should start filling again within minutes of organic traffic. Per-country jurisdiction rulesets are no longer applied: every visitor is now handled by the law your active banner is set to. Re-enable Geo-Targeting in Settings → Geolocation if you need it back."
 msgstr ""
 
-#: admin/class-admin.php:2593
+#: admin/class-admin.php:2616
 msgid "FAZ Cookie Manager — Geo-Targeting now also controls jurisdiction enforcement"
 msgstr ""
 
-#: admin/class-admin.php:2594
+#: admin/class-admin.php:2617
 msgid "Until this update the plugin always applied the jurisdiction ruleset resolved from each visitor's country, whether or not Geo-Targeting was switched on. That is now what the Geo-Targeting toggle controls. Your site had it switched off, so this update switched it ON for you — otherwise visitors would have silently stopped being handled under their own country's law. Nothing about which visitors see the banner has changed."
 msgstr ""
 
-#: admin/class-admin.php:2595
+#: admin/class-admin.php:2618
 msgid "If your site serves a single jurisdiction and your banner is already configured for it, you can safely turn Geo-Targeting off in Settings → Geolocation. Doing so also restores full-page caching, because the plugin then no longer has to tell your cache or CDN that every page depends on the visitor's country."
 msgstr ""
 
-#: admin/class-admin.php:2599
+#: admin/class-admin.php:2622
 msgid "Open Geo-Targeting settings"
 msgstr ""
 
-#: admin/class-admin.php:2633
+#: admin/class-admin.php:2656
 msgid "FAZ Cookie Manager — the Functional category is no longer marked as sale or sharing"
 msgstr ""
 
-#: admin/class-admin.php:2634
+#: admin/class-admin.php:2657
 msgid "Installs created before version 1.17.2 marked every category as involving the sale and sharing of personal data, Functional included, because that was the database default at the time. This update cleared it, because nobody chose it here."
 msgstr ""
 
-#: admin/class-admin.php:2635
+#: admin/class-admin.php:2658
 msgid "What changes for your visitors: a browser sending Global Privacy Control is opted out of the categories marked Sale or Sharing, so maps, videos and other functional embeds were being blocked for those visitors with no way to accept them. They load again now. If your Functional category really does involve selling or sharing personal data, mark it again on the Cookies screen — the column is now shown on every site."
 msgstr ""
 
-#: admin/class-admin.php:2639
+#: admin/class-admin.php:2662
 msgid "Open the cookie categories"
 msgstr ""
 
-#: admin/class-admin.php:2676
+#: admin/class-admin.php:2699
 msgid "FAZ Cookie Manager — the Sourcebuster cookies (sbjs_*) now belong to Marketing"
 msgstr ""
 
-#: admin/class-admin.php:2677
+#: admin/class-admin.php:2700
 msgid "WooCommerce uses Sourcebuster to record where each visitor came from and links it to the order. WooCommerce asks for marketing consent for it, and FAZ now blocks it until Marketing is accepted. The cookies were classified as Analytics, so a visitor who accepted only Marketing had them deleted again and the order lost its source."
 msgstr ""
 
 #. translators: %d: number of cookies moved to the Marketing category.
-#: admin/class-admin.php:2682
+#: admin/class-admin.php:2705
 #, php-format
 msgid "This update moved %d Sourcebuster cookie from Analytics to Marketing. It had been classified by a scan, not by anyone here."
 msgid_plural "This update moved %d Sourcebuster cookies from Analytics to Marketing. They had been classified by a scan, not by anyone here."
@@ -2319,84 +2408,84 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of cookies left in the category an administrator chose.
-#: admin/class-admin.php:2696
+#: admin/class-admin.php:2719
 #, php-format
 msgid "%d Sourcebuster cookie was saved or imported in another category, so it was left as it is. WooCommerce asks for marketing consent for Sourcebuster, and FAZ removes a cookie whose category the visitor has not accepted: check that its category in the cookie list is the one you intend."
 msgid_plural "%d Sourcebuster cookies were saved or imported in another category, so they were left as they are. WooCommerce asks for marketing consent for Sourcebuster, and FAZ removes a cookie whose category the visitor has not accepted: check that their category in the cookie list is the one you intend."
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-admin.php:2709
+#: admin/class-admin.php:2732
 msgid "Open the cookie list"
 msgstr ""
 
-#: admin/class-admin.php:2853
+#: admin/class-admin.php:2876
 msgid "Cookie Consent Overview"
 msgstr ""
 
 #. translators: %d: number of consent interactions in last 30 days
-#: admin/class-admin.php:2920
+#: admin/class-admin.php:2943
 #, php-format
 msgid "%d consent interactions in the last 30 days."
 msgstr ""
 
-#: admin/class-admin.php:2924
+#: admin/class-admin.php:2947
 msgid "View details"
 msgstr ""
 
-#: admin/class-admin.php:2977
+#: admin/class-admin.php:3000
 #: admin/views/cookie-policy.php:113
 msgid "Legal entity name"
 msgstr ""
 
-#: admin/class-admin.php:2978
+#: admin/class-admin.php:3001
 #: admin/views/cookie-policy.php:121
 msgid "Privacy contact email"
 msgstr ""
 
-#: admin/class-admin.php:2979
+#: admin/class-admin.php:3002
 #: admin/views/cookie-policy.php:117
 msgid "Postal address"
 msgstr ""
 
-#: admin/class-admin.php:2980
-#: admin/views/cookie-policy.php:138
+#: admin/class-admin.php:3003
+#: admin/views/cookie-policy.php:145
 msgid "DPO / Encarregado / Information Officer name"
 msgstr ""
 
-#: admin/class-admin.php:2981
-#: admin/views/cookie-policy.php:142
+#: admin/class-admin.php:3004
+#: admin/views/cookie-policy.php:149
 msgid "DPO / Encarregado / Information Officer email"
 msgstr ""
 
-#: admin/class-admin.php:2982
-#: admin/views/cookie-policy.php:292
+#: admin/class-admin.php:3005
+#: admin/views/cookie-policy.php:299
 msgid "Separate Privacy Policy URL (required for POPIA)"
 msgstr ""
 
-#: admin/class-admin.php:2985
+#: admin/class-admin.php:3008
 msgid "FAZ Cookie Policy: a published cookie policy is missing details its jurisdiction requires."
 msgstr ""
 
-#: admin/class-admin.php:2988
+#: admin/class-admin.php:3011
 msgid "(no title)"
 msgstr ""
 
 #. translators: %s: comma-separated list of missing settings, e.g. "company name, contact email".
-#: admin/class-admin.php:2995
+#: admin/class-admin.php:3018
 #, php-format
 msgid "Missing: %s."
 msgstr ""
 
-#: admin/class-admin.php:2997
+#: admin/class-admin.php:3020
 msgid "Visitors see no policy until these are filled in."
 msgstr ""
 
-#: admin/class-admin.php:2998
+#: admin/class-admin.php:3021
 msgid "Visitors still see this policy, without these details."
 msgstr ""
 
-#: admin/class-admin.php:3002
+#: admin/class-admin.php:3025
 msgid "Fill in the missing details"
 msgstr ""
 
@@ -2632,110 +2721,110 @@ msgstr ""
 msgid "Complete all fields required for the selected jurisdiction before saving or previewing the Cookie Policy."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:693
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:713
 #: admin/views/system-status.php:496
 #: frontend/modules/shortcodes/class-shortcodes.php:283
 #: includes/class-cookie-table-shortcode.php:301
 msgid "Cookie"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:697
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:717
 msgid "cookies"
 msgstr ""
 
 #. translators: %s: recipient country name.
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:699
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:719
 #, php-format
 msgid "Transfers personal data to: %s"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:701
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:721
 #: frontend/modules/shortcodes/class-shortcodes.php:1184
 #: includes/class-cookie-table-shortcode.php:270
 msgid "Read the provider's privacy policy"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1137
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1157
 msgid "International data transfers"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1139
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1159
 msgid "Recipient country:"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1141
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1161
 #: frontend/modules/shortcodes/class-shortcodes.php:1151
 #: includes/class-cookie-table-shortcode.php:246
 msgid "Safeguard:"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1185
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1205
 msgid "Some cookies listed above may transfer your personal data to a country outside the EU/EEA that does not have an EU adequacy decision. Under Articles 44 to 49 of the GDPR, such transfers require a valid transfer mechanism (for example an adequacy decision, Standard Contractual Clauses, or your explicit and informed consent). The recipient country and the safeguard described by the operator of this site are listed below so that you can make an informed choice."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1187
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1207
 msgid "Some cookies listed above may transfer your personal data outside Brazil. Under Articles 33 to 36 of the LGPD, such transfers require a valid transfer mechanism (for example a destination country recognised by the ANPD as providing an adequate level of protection, standard contractual clauses approved by the ANPD, or your specific and highlighted consent). The recipient country and the safeguard described by the operator of this site are listed below so that you can make an informed choice."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1189
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1209
 msgid "Some cookies listed above may transfer your personal information outside South Africa. Under section 72 of POPIA, such transfers require a valid ground (for example a recipient bound by a law, binding corporate rules or a binding agreement that provides a substantially similar level of protection, or your consent). The recipient country and the safeguard described by the operator of this site are listed below so that you can make an informed choice."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1191
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1211
 msgid "Some cookies listed above may transfer your personal information to a country other than the one you are browsing from. The recipient country and the safeguard described by the operator of this site are listed below so that you can make an informed choice."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1212
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1232
 msgid "Transfers personal data outside the EU/EEA"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1213
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1233
 msgid "transfers personal data outside the EU/EEA"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1216
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1236
 msgid "Transfers personal data outside Brazil"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1217
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1237
 msgid "transfers personal data outside Brazil"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1220
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1240
 msgid "Transfers personal information outside South Africa"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1221
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1241
 msgid "transfers personal information outside South Africa"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1224
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1244
 msgid "Transfers personal data to another country"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1225
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1245
 msgid "transfers personal data to another country"
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1730
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1750
 msgid "None declared."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1745
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1765
 msgid "No cookies declared."
 msgstr ""
 
 #. translators: 1: jurisdiction, 2: lang
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1855
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1875
 #, php-format
 msgid "FAZ Cookie Policy: no template scaffold found for jurisdiction \"%1$s\" and language \"%2$s\". Configure the generator under FAZ Cookie Manager → Cookie Policy."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1879
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1899
 msgid "FAZ Cookie Policy: visitors see this policy, but the company name or contact email it requires is missing. Fill them in in the Cookie Policy settings."
 msgstr ""
 
-#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1880
+#: admin/modules/cookie-policy-generator/includes/class-renderer.php:1900
 msgid "FAZ Cookie Policy: complete the fields required for the selected jurisdiction before publishing this policy."
 msgstr ""
 
@@ -3465,6 +3554,10 @@ msgid "Advanced Consent Mode: load Google tags before consent."
 msgstr ""
 
 #: admin/modules/gcm/api/class-api.php:183
+msgid "Advanced Consent Mode: also load the Google Tag Manager container before consent."
+msgstr ""
+
+#: admin/modules/gcm/api/class-api.php:188
 msgid "Google tag IDs the plugin loads itself (G-, GT-, AW-, DC-, GTM-), comma-separated."
 msgstr ""
 
@@ -3853,13 +3946,13 @@ msgid "General"
 msgstr ""
 
 #: admin/views/banner.php:145
-#: admin/views/banner.php:1143
+#: admin/views/banner.php:1271
 msgid "Geo Targeting"
 msgstr ""
 
 #: admin/views/banner.php:146
-#: admin/views/banner.php:1144
-#: admin/views/banner.php:1154
+#: admin/views/banner.php:1272
+#: admin/views/banner.php:1282
 msgid "Content"
 msgstr ""
 
@@ -3969,12 +4062,12 @@ msgid "Position"
 msgstr ""
 
 #: admin/views/banner.php:270
-#: admin/views/banner.php:956
+#: admin/views/banner.php:1084
 msgid "Bottom Left"
 msgstr ""
 
 #: admin/views/banner.php:271
-#: admin/views/banner.php:957
+#: admin/views/banner.php:1085
 msgid "Bottom Right"
 msgstr ""
 
@@ -4089,6 +4182,7 @@ msgid "Brand Logo Preview"
 msgstr ""
 
 #: admin/views/banner.php:357
+#: admin/views/banner.php:831
 msgid "Select Image"
 msgstr ""
 
@@ -4101,7 +4195,7 @@ msgid "Banner Text"
 msgstr ""
 
 #: admin/views/banner.php:375
-#: admin/views/banner.php:834
+#: admin/views/banner.php:962
 msgid "Language:"
 msgstr ""
 
@@ -4110,7 +4204,7 @@ msgid "Notice Title"
 msgstr ""
 
 #: admin/views/banner.php:383
-#: frontend/class-frontend.php:4148
+#: frontend/class-frontend.php:4182
 #: frontend/modules/banner-rest/class-banner-rest.php:603
 msgid "We value your privacy"
 msgstr ""
@@ -4132,7 +4226,7 @@ msgid "Accept Button"
 msgstr ""
 
 #: admin/views/banner.php:414
-#: admin/views/banner.php:867
+#: admin/views/banner.php:995
 #: frontend/class-amp-consent.php:511
 msgid "Accept All"
 msgstr ""
@@ -4142,7 +4236,7 @@ msgid "Reject Button"
 msgstr ""
 
 #: admin/views/banner.php:418
-#: admin/views/banner.php:875
+#: admin/views/banner.php:1003
 #: frontend/class-amp-consent.php:512
 msgid "Reject All"
 msgstr ""
@@ -4164,7 +4258,7 @@ msgid "Cookie Policy URL"
 msgstr ""
 
 #: admin/views/banner.php:431
-#: admin/views/cookie-policy.php:294
+#: admin/views/cookie-policy.php:301
 msgid "Type a page title to find its URL, or enter a link manually."
 msgstr ""
 
@@ -4193,7 +4287,7 @@ msgid "Notice Banner Colours"
 msgstr ""
 
 #: admin/views/banner.php:457
-#: admin/views/banner.php:697
+#: admin/views/banner.php:812
 msgid "Background"
 msgstr ""
 
@@ -4221,523 +4315,654 @@ msgstr ""
 msgid "Link text colour hex value"
 msgstr ""
 
+#: admin/views/banner.php:494
+msgid "Background opacity (%)"
+msgstr ""
+
 #: admin/views/banner.php:496
+msgid "Makes the banner background see-through, from 50 to 100. Text and buttons stay fully opaque. Leave empty for a solid background."
+msgstr ""
+
+#: admin/views/banner.php:499
+msgid "Text alignment"
+msgstr ""
+
+#: admin/views/banner.php:501
+#: admin/views/banner.php:718
+#: admin/views/banner.php:725
+#: admin/views/banner.php:732
+#: admin/views/banner.php:751
+#: admin/views/banner.php:758
+#: admin/views/banner.php:765
+#: admin/views/banner.php:772
+#: admin/views/banner.php:779
+#: admin/views/banner.php:786
+#: admin/views/banner.php:793
+#: admin/views/banner.php:800
+#: admin/views/cookies.php:294
+msgid "Default"
+msgstr ""
+
+#: admin/views/banner.php:502
+msgid "Left"
+msgstr ""
+
+#: admin/views/banner.php:503
+msgid "Centre"
+msgstr ""
+
+#: admin/views/banner.php:504
+msgid "Right"
+msgstr ""
+
+#: admin/views/banner.php:506
+msgid "Aligns the banner title and description."
+msgstr ""
+
+#: admin/views/banner.php:513
 msgid "Button Colours"
 msgstr ""
 
-#: admin/views/banner.php:500
+#: admin/views/banner.php:517
 msgid "Accept — Background"
 msgstr ""
 
-#: admin/views/banner.php:507
+#: admin/views/banner.php:524
 msgid "Accept — Text"
 msgstr ""
 
-#: admin/views/banner.php:514
+#: admin/views/banner.php:531
 msgid "Accept — Border"
 msgstr ""
 
-#: admin/views/banner.php:533
+#: admin/views/banner.php:550
 msgid "While jurisdiction routing is active these three fields are overridden: equal prominence means Reject is painted with the Accept button's colours, so set the pair you want on Accept above. They apply again if you disable the routing runtime."
 msgstr ""
 
-#: admin/views/banner.php:537
+#: admin/views/banner.php:554
 msgid "Reject — Background"
 msgstr ""
 
-#: admin/views/banner.php:544
+#: admin/views/banner.php:561
 msgid "Reject — Text"
 msgstr ""
 
-#: admin/views/banner.php:551
+#: admin/views/banner.php:568
 msgid "Reject — Border"
 msgstr ""
 
-#: admin/views/banner.php:559
+#: admin/views/banner.php:576
 msgid "Settings — Background"
 msgstr ""
 
-#: admin/views/banner.php:566
+#: admin/views/banner.php:583
 msgid "Settings — Text"
 msgstr ""
 
-#: admin/views/banner.php:573
+#: admin/views/banner.php:590
 msgid "Settings — Border"
 msgstr ""
 
-#: admin/views/banner.php:581
+#: admin/views/banner.php:598
 msgid "Do Not Sell — Text"
 msgstr ""
 
-#: admin/views/banner.php:583
+#: admin/views/banner.php:600
 msgid "Do Not Sell text colour picker"
 msgstr ""
 
-#: admin/views/banner.php:584
+#: admin/views/banner.php:601
 msgid "Do Not Sell text colour hex value"
 msgstr ""
 
-#: admin/views/banner.php:589
+#: admin/views/banner.php:606
 msgid "Button corner radius"
 msgstr ""
 
-#: admin/views/banner.php:591
+#: admin/views/banner.php:608
 msgid "Applies to every banner button — Accept, Reject, Customise and Do Not Sell — in the notice bar and the preference center. A length such as 0, 8px, 50px for pill-shaped, or 0.5rem. Leave empty to keep the shipped 2px."
 msgstr ""
 
-#: admin/views/banner.php:612
+#: admin/views/banner.php:629
 msgid "Consent Toggle Colours"
 msgstr ""
 
-#: admin/views/banner.php:616
+#: admin/views/banner.php:633
 msgid "Toggle — Active"
 msgstr ""
 
-#: admin/views/banner.php:623
+#: admin/views/banner.php:640
 msgid "Toggle — Inactive"
 msgstr ""
 
-#: admin/views/banner.php:630
+#: admin/views/banner.php:647
 msgid "Applies to the category switches in the preference centre, and to the inline category toggles when the Classic banner type shows them."
 msgstr ""
 
-#: admin/views/banner.php:635
+#: admin/views/banner.php:652
 msgid "Category Preview Colours"
 msgstr ""
 
-#: admin/views/banner.php:639
+#: admin/views/banner.php:656
 msgid "Label Text"
 msgstr ""
 
-#: admin/views/banner.php:646
+#: admin/views/banner.php:663
 msgid "Save Button — Text"
 msgstr ""
 
-#: admin/views/banner.php:653
+#: admin/views/banner.php:670
 msgid "Save Button — Background"
 msgstr ""
 
-#: admin/views/banner.php:660
+#: admin/views/banner.php:677
 msgid "Save Button — Border"
 msgstr ""
 
-#: admin/views/banner.php:671
+#: admin/views/banner.php:688
 msgid "Preference Center Colours"
 msgstr ""
 
-#: admin/views/banner.php:675
+#: admin/views/banner.php:692
 msgid "Show More / Show Less Link"
 msgstr ""
 
-#: admin/views/banner.php:677
+#: admin/views/banner.php:694
 msgid "Show More / Show Less link colour picker"
 msgstr ""
 
-#: admin/views/banner.php:678
+#: admin/views/banner.php:695
 msgid "Show More / Show Less link colour hex value"
 msgstr ""
 
-#: admin/views/banner.php:682
+#: admin/views/banner.php:699
 msgid "Read More / Cookie Policy Link"
 msgstr ""
 
-#: admin/views/banner.php:684
+#: admin/views/banner.php:701
 msgid "Read More / Cookie Policy link colour picker"
 msgstr ""
 
-#: admin/views/banner.php:685
+#: admin/views/banner.php:702
 msgid "Read More / Cookie Policy link colour hex value"
 msgstr ""
 
-#: admin/views/banner.php:693
+#: admin/views/banner.php:710
+msgid "Preference Center Save Button"
+msgstr ""
+
+#: admin/views/banner.php:712
+msgid "Left empty, the Save button uses the colours of the Settings button. Accept and Reject use the same colours as on the banner."
+msgstr ""
+
+#: admin/views/banner.php:715
+#: admin/views/banner.php:717
+msgid "Save — Background"
+msgstr ""
+
+#: admin/views/banner.php:722
+#: admin/views/banner.php:724
+msgid "Save — Text"
+msgstr ""
+
+#: admin/views/banner.php:729
+#: admin/views/banner.php:731
+msgid "Save — Border"
+msgstr ""
+
+#: admin/views/banner.php:740
+msgid "Button Hover Colours"
+msgstr ""
+
+#: admin/views/banner.php:742
+msgid "Left empty, a button keeps its colours and fades to 80% opacity on hover."
+msgstr ""
+
+#: admin/views/banner.php:744
+msgid "While jurisdiction routing is active the Reject hover colours are overridden by the Accept ones, like its other colours."
+msgstr ""
+
+#: admin/views/banner.php:748
+#: admin/views/banner.php:750
+msgid "Accept hover — Background"
+msgstr ""
+
+#: admin/views/banner.php:755
+#: admin/views/banner.php:757
+msgid "Accept hover — Text"
+msgstr ""
+
+#: admin/views/banner.php:762
+#: admin/views/banner.php:764
+msgid "Reject hover — Background"
+msgstr ""
+
+#: admin/views/banner.php:769
+#: admin/views/banner.php:771
+msgid "Reject hover — Text"
+msgstr ""
+
+#: admin/views/banner.php:776
+#: admin/views/banner.php:778
+msgid "Settings hover — Background"
+msgstr ""
+
+#: admin/views/banner.php:783
+#: admin/views/banner.php:785
+msgid "Settings hover — Text"
+msgstr ""
+
+#: admin/views/banner.php:790
+#: admin/views/banner.php:792
+msgid "Save hover — Background"
+msgstr ""
+
+#: admin/views/banner.php:797
+#: admin/views/banner.php:799
+msgid "Save hover — Text"
+msgstr ""
+
+#: admin/views/banner.php:808
 msgid "Revisit Widget"
 msgstr ""
 
-#: admin/views/banner.php:704
+#: admin/views/banner.php:819
 msgid "Icon"
 msgstr ""
 
-#: admin/views/banner.php:718
+#: admin/views/banner.php:827
+msgid "Custom Image"
+msgstr ""
+
+#: admin/views/banner.php:829
+msgid "Revisit Widget Image Preview"
+msgstr ""
+
+#: admin/views/banner.php:837
+msgid "Shown at 30×30 pixels in place of the default icon, which the Icon colour applies to. Left empty, the default icon is used."
+msgstr ""
+
+#: admin/views/banner.php:846
 msgid "Button Visibility"
 msgstr ""
 
-#: admin/views/banner.php:731
+#: admin/views/banner.php:859
 msgid "Show Accept Button"
 msgstr ""
 
-#: admin/views/banner.php:734
+#: admin/views/banner.php:862
 msgid "Locked on. Every visitor is served the most-protective fallback rule set, because nothing on this site can resolve their country. Equal prominence works both ways: the runtime keeps Accept and Reject on together, so neither can be hidden while the other stays. Their wording and colours are still yours."
 msgstr ""
 
-#: admin/views/banner.php:734
+#: admin/views/banner.php:862
 msgid "Locked on while jurisdiction routing is active. Equal prominence works both ways: the runtime keeps Accept and Reject on together, so neither can be hidden while the other stays. Their wording and colours are still yours."
 msgstr ""
 
-#: admin/views/banner.php:741
+#: admin/views/banner.php:869
 msgid "Show Reject Button"
 msgstr ""
 
-#: admin/views/banner.php:744
+#: admin/views/banner.php:872
 msgid "Locked on. Every visitor is served the most-protective fallback rule set, because nothing on this site can resolve their country, and it requires Reject to sit beside Accept with equal prominence. Styling both buttons more quietly is fine; hiding the refusal is not."
 msgstr ""
 
-#: admin/views/banner.php:744
+#: admin/views/banner.php:872
 msgid "Locked on while jurisdiction routing is active. Rule sets for the EU, UK, Switzerland and most other opt-in regimes require Reject to sit beside Accept with equal prominence, so the runtime keeps it visible for those visitors whatever this switch says. Styling both buttons more quietly is fine; hiding the refusal is not."
 msgstr ""
 
-#: admin/views/banner.php:751
+#: admin/views/banner.php:879
 msgid "Show Settings Button"
 msgstr ""
 
 #. translators: 1: number of rule sets requiring a separate sensitive-data choice, 2: total number of shipped rule sets.
-#: admin/views/banner.php:758
+#: admin/views/banner.php:886
 #, php-format
 msgid "This switch still applies, but not everywhere: %1$d of the %2$d shipped rule sets require a separate opt-in for sensitive data, which needs a reachable preference centre. For visitors under those laws the runtime shows this button and the Save control regardless. Everyone else sees your choice."
 msgstr ""
 
-#: admin/views/banner.php:770
+#: admin/views/banner.php:898
 msgid "Show Read More / Cookie Policy Link"
 msgstr ""
 
-#: admin/views/banner.php:777
+#: admin/views/banner.php:905
 msgid "Show Close Button"
 msgstr ""
 
-#: admin/views/banner.php:785
+#: admin/views/banner.php:913
 msgid "Allow Close (X) alongside Reject button"
 msgstr ""
 
-#: admin/views/banner.php:786
+#: admin/views/banner.php:914
 msgid "Non-EU only"
 msgstr ""
 
 #. translators: %1$s: EDPB Guidelines link, %2$s: Italian Garante Provvedimento link.
-#: admin/views/banner.php:793
+#: admin/views/banner.php:921
 #, php-format
 msgid "<strong>Off by default — keep OFF for EU/EEA/UK visitors.</strong> The %1$s and the %2$s identify \"X close + labelled Reject on the same banner\" as a recognised dark pattern (unequal-weight dismissal paths). Safe to enable on banners targeted at US, Brazil, Canada or Australian traffic where this rule does not apply — typically used together with multi-banner geo-routing (Geo Targeting tab) to keep the X on a CCPA-style banner."
 msgstr ""
 
-#: admin/views/banner.php:811
+#: admin/views/banner.php:939
 msgid "Button Order"
 msgstr ""
 
-#: admin/views/banner.php:814
+#: admin/views/banner.php:942
 msgid "Order of the banner buttons"
 msgstr ""
 
-#: admin/views/banner.php:816
+#: admin/views/banner.php:944
 msgid "Customise → Reject All → Accept All (default)"
 msgstr ""
 
-#: admin/views/banner.php:817
+#: admin/views/banner.php:945
 msgid "Customise → Accept All → Reject All"
 msgstr ""
 
-#: admin/views/banner.php:818
+#: admin/views/banner.php:946
 msgid "Reject All → Accept All → Customise"
 msgstr ""
 
-#: admin/views/banner.php:819
+#: admin/views/banner.php:947
 msgid "Accept All → Reject All → Customise"
 msgstr ""
 
-#: admin/views/banner.php:821
+#: admin/views/banner.php:949
 msgid "The same order is used on desktop and on phones, and keyboard users reach the buttons in this order. Accept All and Reject All always stay next to each other: accepting and refusing must carry the same weight, and an order that put one of them first and the other last behind Customise would not."
 msgstr ""
 
-#: admin/views/banner.php:829
+#: admin/views/banner.php:957
 msgid "Looking for the preference center <strong>colours</strong> (the &quot;Show more/less&quot; and Cookie Policy link)? They live under <strong>Colours → Preference Center Colours</strong>, grouped with every other colour setting."
 msgstr ""
 
-#: admin/views/banner.php:832
+#: admin/views/banner.php:960
 msgid "Preference Center Text"
 msgstr ""
 
-#: admin/views/banner.php:841
-#: admin/views/banner.php:889
+#: admin/views/banner.php:969
+#: admin/views/banner.php:1017
 msgid "Title"
 msgstr ""
 
-#: admin/views/banner.php:842
+#: admin/views/banner.php:970
 msgid "Customize consent preferences"
 msgstr ""
 
-#: admin/views/banner.php:862
-#: admin/views/banner.php:910
+#: admin/views/banner.php:990
+#: admin/views/banner.php:1038
 msgid "Supports plain text or HTML. Keep it short enough to stay readable on mobile."
 msgstr ""
 
-#: admin/views/banner.php:866
+#: admin/views/banner.php:994
 msgid "Accept All Button"
 msgstr ""
 
-#: admin/views/banner.php:870
+#: admin/views/banner.php:998
 msgid "Save Preferences Button"
 msgstr ""
 
-#: admin/views/banner.php:871
+#: admin/views/banner.php:999
 msgid "Save My Preferences"
 msgstr ""
 
-#: admin/views/banner.php:874
+#: admin/views/banner.php:1002
 msgid "Reject All Button"
 msgstr ""
 
-#: admin/views/banner.php:884
+#: admin/views/banner.php:1012
 msgid "Opt-out (Do Not Sell) Text"
 msgstr ""
 
-#: admin/views/banner.php:887
+#: admin/views/banner.php:1015
 msgid "Text for the \"Opt-out Preferences\" modal a visitor sees after clicking the \"Do Not Sell or Share My Personal Information\" link. Shown only on CCPA / US State Laws (and Both) banners. Follows the language selected above."
 msgstr ""
 
-#: admin/views/banner.php:890
-#: frontend/class-frontend.php:4150
+#: admin/views/banner.php:1018
+#: frontend/class-frontend.php:4184
 #: frontend/modules/banner-rest/class-banner-rest.php:606
 msgid "Opt-out Preferences"
 msgstr ""
 
-#: admin/views/banner.php:913
+#: admin/views/banner.php:1041
 msgid "Opt-out Toggle Label"
 msgstr ""
 
-#: admin/views/banner.php:914
+#: admin/views/banner.php:1042
 #: includes/class-do-not-sell-shortcode.php:146
 msgid "Do Not Sell or Share My Personal Information"
 msgstr ""
 
-#: admin/views/banner.php:920
+#: admin/views/banner.php:1048
 msgid "Audit Table"
 msgstr ""
 
-#: admin/views/banner.php:926
+#: admin/views/banner.php:1054
 msgid "Show cookie audit table in preference center"
 msgstr ""
 
-#: admin/views/banner.php:936
+#: admin/views/banner.php:1064
 msgid "Revisit Consent"
 msgstr ""
 
-#: admin/views/banner.php:942
+#: admin/views/banner.php:1070
 msgid "Show revisit consent widget"
 msgstr ""
 
-#: admin/views/banner.php:946
+#: admin/views/banner.php:1074
 msgid "Rule sets that can reach your visitors require a standing way to reopen and withdraw consent, and this switch would normally be locked on for that reason. It is unlocked because your site was checked and a persistent consent-preferences link was found on every page, which satisfies the same requirement. Turn the widget off here if you prefer to rely on that link alone. If the link is ever removed, the requirement is no longer met and this switch locks again."
 msgstr ""
 
-#: admin/views/banner.php:950
+#: admin/views/banner.php:1078
 msgid "Locked on. Every visitor is served the most-protective fallback rule set, because nothing on this site can resolve their country, and it requires a standing way to reopen and withdraw consent — withdrawing has to stay as easy as giving. The runtime keeps this widget visible whatever this switch says. Its position, colours and icon below remain yours to change. To use a footer link instead, add one and have it verified under Settings » Banner Control » How visitors withdraw consent — once it checks out, this switch unlocks."
 msgstr ""
 
-#: admin/views/banner.php:950
+#: admin/views/banner.php:1078
 msgid "Locked on while jurisdiction routing is active. Every rule set that can reach a visitor here requires a standing way to reopen and withdraw consent, so the runtime keeps this widget visible whatever this switch says — withdrawing has to stay as easy as giving. Its position, colours and icon below remain yours to change. To use a footer link instead, add one and have it verified under Settings » Banner Control » How visitors withdraw consent — once it checks out, this switch unlocks."
 msgstr ""
 
-#: admin/views/banner.php:954
+#: admin/views/banner.php:1082
 msgid "Widget Position"
 msgstr ""
 
-#: admin/views/banner.php:961
+#: admin/views/banner.php:1089
 msgid "Widget Label"
 msgstr ""
 
-#: admin/views/banner.php:962
+#: admin/views/banner.php:1090
 msgid "Consent Preferences"
 msgstr ""
 
-#: admin/views/banner.php:963
+#: admin/views/banner.php:1091
 msgid "Used as tooltip and screen reader label (aria-label)."
 msgstr ""
 
-#: admin/views/banner.php:966
+#: admin/views/banner.php:1094
 msgid "Inline consent button or footer link"
 msgstr ""
 
-#: admin/views/banner.php:967
+#: admin/views/banner.php:1095
 msgid "Place this shortcode in a Shortcode block in your footer, page or post to reopen consent preferences:"
 msgstr ""
 
-#: admin/views/banner.php:970
+#: admin/views/banner.php:1098
 msgid "The link uses your theme’s link styling. To use it instead of the floating widget, add it to a persistent footer on every page and turn off “Show revisit consent widget” above. When jurisdiction routing locks that switch on, go to Settings » Banner Control » How visitors withdraw consent and run the check: the plugin loads your own pages, and once it finds the link on every one of them the switch unlocks and the widget stops being forced on."
 msgstr ""
 
-#: admin/views/banner.php:971
+#: admin/views/banner.php:1099
 msgid "For a custom HTML link, use the data-faz-open-preferences attribute. Standard navigation menu labels do not process shortcodes."
 msgstr ""
 
-#: admin/views/banner.php:973
+#: admin/views/banner.php:1101
 msgid "Optional attributes: <code>text=&quot;Manage cookies&quot;</code> (custom label) and <code>class=&quot;my-button&quot;</code> (extra CSS classes). The button automatically inherits your banner&#39;s primary button colours. <strong>It needs the banner runtime to work, so place it on a page where the banner is active</strong> — pages added to the banner exclusion list don't load the consent runtime, so the button won't open the preferences there."
 msgstr ""
 
-#: admin/views/banner.php:979
+#: admin/views/banner.php:1107
 msgid "Behaviours"
 msgstr ""
 
-#: admin/views/banner.php:985
+#: admin/views/banner.php:1113
 msgid "Reload page after accepting consent"
 msgstr ""
 
-#: admin/views/banner.php:992
+#: admin/views/banner.php:1120
 msgid "Respect Global Privacy Control (GPC)"
 msgstr ""
 
-#: admin/views/banner.php:1003
+#: admin/views/banner.php:1131
 msgid "A Global Privacy Control signal is always honoured, whether this switch is on or off. GPC is a binding opt-out of the sale and sharing of personal data in several US states, and a browser does not say which law applies to its visitor, so the plugin treats it the same everywhere."
 msgstr ""
 
-#: admin/views/banner.php:1004
+#: admin/views/banner.php:1132
 msgid "What it blocks is decided on the Cookies page: a visitor sending GPC (Brave, DuckDuckGo, Firefox with the setting on) is opted out of every category flagged Sale or Sharing, and no other category is touched. On a site running IAB TCF, their vendor consents are withdrawn as well. If those visitors report that maps or videos never load, check that Functional is not flagged there."
 msgstr ""
 
-#: admin/views/banner.php:1005
+#: admin/views/banner.php:1133
 msgid "One exception: with per-service consent on, a visitor who clicks Accept on a blocked embed (a map, a video) gets that one service, even under GPC. The category stays denied, every other service stays blocked, and a Do Not Sell request still wins over the click. The consent log records it as a GPC exception."
 msgstr ""
 
-#: admin/views/banner.php:1077
+#: admin/views/banner.php:1205
 msgid "Geo source configured but not working"
 msgstr ""
 
-#: admin/views/banner.php:1078
+#: admin/views/banner.php:1206
 msgid "Geo source not configured"
 msgstr ""
 
 #. translators: %1$s: Settings -> Geolocation link, %2$s: the faz_trust_cf_ipcountry_header filter name, %3$s: the add_filter() code snippet, %4$s: nginx real_ip_header directive name, %5$s: Apache mod_remoteip module name, %6$s: the second add_filter() code snippet.
-#: admin/views/banner.php:1086
+#: admin/views/banner.php:1214
 #, php-format
 msgid "No country signal is available on this install. Multi-banner geo-routing will resolve every visitor to \"unknown\" and fall back to your match-all / default banner. The usual fix is to configure %1$s with a free MaxMind GeoLite2 license key. If your site sits behind Cloudflare instead, the %2$s filter is available — note this is a developer code filter, NOT a setting in this screen: a developer adds %3$s in your theme or a code-snippets plugin. That filter says the header may be read; it does not say the request came from Cloudflare, and the country is only taken from a request that did. Where your server or host restores the visitor&#8217;s own address at the origin — nginx %4$s, Apache %5$s, and most managed hosts — add %6$s as well, which asserts that the rewrite happens only for Cloudflare&#8217;s ranges and that the origin cannot be reached any other way. Until one of these works, the region presets and custom country list below are switched off rather than merely ineffective — anything already saved there is kept untouched and becomes editable again the moment a country can be resolved. Priority and &#8220;default fallback&#8221; stay editable: they decide between your match-all banners and do not need a country."
 msgstr ""
 
-#: admin/views/banner.php:1087
+#: admin/views/banner.php:1215
 msgid "Settings &raquo; Geolocation"
 msgstr ""
 
 #. translators: %s: the add_filter() code snippet for faz_trust_geoip_country_code.
-#: admin/views/banner.php:1106
+#: admin/views/banner.php:1234
 #, php-format
 msgid "Apache mod_geoip is present on this server, but its value is not used until a developer adds %s — it is off by default because, on a misconfigured server, a request header can fill the same variable."
 msgstr ""
 
-#: admin/views/banner.php:1117
+#: admin/views/banner.php:1245
 #: admin/views/settings.php:640
 msgid "The Cloudflare CF-IPCountry opt-in (faz_trust_cf_ipcountry_header) is active, but this request did not arrive from a Cloudflare address, so visitor countries will not resolve and every visitor is served the fallback rule set. If your server or host restores the visitor's own address at the origin (nginx real_ip_header, Apache mod_remoteip, most managed hosts), a developer must also add the faz_remote_addr_rewritten_by_cloudflare filter, which asserts that the rewrite happens only for Cloudflare's ranges and that the origin cannot be reached any other way."
 msgstr ""
 
-#: admin/views/banner.php:1135
+#: admin/views/banner.php:1263
 msgid "How multi-banner works — quick guide"
 msgstr ""
 
 #. translators: %1$s: Geo Targeting (tab name), %2$s: Content (tab name).
-#: admin/views/banner.php:1142
+#: admin/views/banner.php:1270
 #, php-format
 msgid "%1$s (this tab) = <em>WHICH visitors</em> see this banner. Pick countries / regions; the multi-banner picker matches against the visitor's detected country. Leave empty to make this banner the universal fallback."
 msgstr ""
 
 #. translators: %1$s: Content (tab name).
-#: admin/views/banner.php:1153
+#: admin/views/banner.php:1281
 #, php-format
 msgid "%1$s = <em>WHAT the banner says</em> — title, description, button labels, per-language translations. This is where you put law-specific copy: \"Não vender minhas informações pessoais\" for LGPD (Brazil), \"Do not sell or share my personal information\" for CCPA/CPRA (California 2024+), German consent text for GDPR-DE, and so on. Same banner row, multiple languages."
 msgstr ""
 
-#: admin/views/banner.php:1161
+#: admin/views/banner.php:1289
 msgid "<strong>EU</strong> preset = 27 EU + 3 EEA (Iceland, Liechtenstein, Norway). It does <em>not</em> include the UK — pick the <strong>United Kingdom</strong> preset separately when you want a UK-GDPR variant with different copy. To cover EU+UK with one banner, tick both presets."
 msgstr ""
 
-#: admin/views/banner.php:1170
+#: admin/views/banner.php:1298
 msgid "Region presets"
 msgstr ""
 
-#: admin/views/banner.php:1174
+#: admin/views/banner.php:1302
 msgid "Tick the regions where this banner should be shown. A visitor from any country in the selected regions sees this banner. Leave all unchecked to make this banner match every visitor (fallback / single-banner installs)."
 msgstr ""
 
-#: admin/views/banner.php:1177
+#: admin/views/banner.php:1305
 msgid "EU / EEA (27 + IS, LI, NO)"
 msgstr ""
 
-#: admin/views/banner.php:1178
+#: admin/views/banner.php:1306
 msgid "United Kingdom (UK-GDPR)"
 msgstr ""
 
-#: admin/views/banner.php:1179
+#: admin/views/banner.php:1307
 msgid "United States (CCPA / state laws)"
 msgstr ""
 
-#: admin/views/banner.php:1180
+#: admin/views/banner.php:1308
 msgid "Canada (PIPEDA)"
 msgstr ""
 
-#: admin/views/banner.php:1181
+#: admin/views/banner.php:1309
 msgid "Brazil (LGPD)"
 msgstr ""
 
-#: admin/views/banner.php:1182
+#: admin/views/banner.php:1310
 #: admin/views/settings.php:733
 #: admin/views/setup.php:189
 msgid "Australia"
 msgstr ""
 
-#: admin/views/banner.php:1183
+#: admin/views/banner.php:1311
 msgid "Japan (APPI)"
 msgstr ""
 
-#: admin/views/banner.php:1184
+#: admin/views/banner.php:1312
 msgid "Switzerland (nFADP)"
 msgstr ""
 
-#: admin/views/banner.php:1191
+#: admin/views/banner.php:1319
 msgid "Custom country list"
 msgstr ""
 
-#: admin/views/banner.php:1194
+#: admin/views/banner.php:1322
 msgid "Additional ISO-3166 alpha-2 country codes"
 msgstr ""
 
-#: admin/views/banner.php:1195
+#: admin/views/banner.php:1323
 msgid "e.g. NZ, SG, KR"
 msgstr ""
 
-#: admin/views/banner.php:1196
+#: admin/views/banner.php:1324
 msgid "Comma-separated, two letters per code. Use this for countries not covered by the region presets above. Codes are normalised to upper-case and deduplicated automatically."
 msgstr ""
 
-#: admin/views/banner.php:1202
+#: admin/views/banner.php:1330
 msgid "Priority & fallback"
 msgstr ""
 
-#: admin/views/banner.php:1205
+#: admin/views/banner.php:1333
 msgid "Priority"
 msgstr ""
 
-#: admin/views/banner.php:1207
+#: admin/views/banner.php:1335
 msgid "Tie-breaker when several banners are candidates for the same visitor. Higher wins. Default 0. This applies to banners targeting the same country AND to banners with no targeting at all, so it still decides between your match-all banners on a site that cannot resolve a country."
 msgstr ""
 
-#: admin/views/banner.php:1213
+#: admin/views/banner.php:1341
 msgid "Use this banner as the default fallback"
 msgstr ""
 
-#: admin/views/banner.php:1215
+#: admin/views/banner.php:1343
 msgid "Shown to visitors from countries no banner targets explicitly. Exactly one banner should be marked as default. Saving this option will clear the flag on every other banner."
 msgstr ""
 
-#: admin/views/banner.php:1231
+#: admin/views/banner.php:1359
 msgid "Frontend banner preview"
 msgstr ""
 
-#: admin/views/banner.php:1239
+#: admin/views/banner.php:1367
 msgid "Loading real site preview..."
 msgstr ""
 
-#: admin/views/banner.php:1244
+#: admin/views/banner.php:1372
 msgid "Save Banner Settings"
 msgstr ""
 
-#: admin/views/banner.php:1245
+#: admin/views/banner.php:1373
 msgid "Hide Preview"
 msgstr ""
 
-#: admin/views/banner.php:1246
+#: admin/views/banner.php:1374
 msgid "Refresh Preview"
 msgstr ""
 
@@ -4861,7 +5086,7 @@ msgid "Date"
 msgstr ""
 
 #: admin/views/consent-logs.php:87
-#: frontend/class-frontend.php:4147
+#: frontend/class-frontend.php:4181
 #: frontend/modules/banner-rest/class-banner-rest.php:604
 #: includes/class-dsar-admin.php:139
 #: includes/class-utils.php:1773
@@ -4964,228 +5189,236 @@ msgstr ""
 msgid "Company details"
 msgstr ""
 
-#: admin/views/cookie-policy.php:125
+#: admin/views/cookie-policy.php:127
+msgid "Obfuscate public email addresses"
+msgstr ""
+
+#: admin/views/cookie-policy.php:129
+msgid "Encodes privacy contact and privacy officer email addresses in cookie policies as HTML character references. Visitors can still read and copy them, and existing email links still work, without JavaScript. Deters simple scrapers, but cannot prevent collection by bots that decode HTML. Enabled by default."
+msgstr ""
+
+#: admin/views/cookie-policy.php:132
 msgid "Registry / VAT / CNPJ (optional)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:134
+#: admin/views/cookie-policy.php:141
 msgid "Privacy officer / DPO"
 msgstr ""
 
-#: admin/views/cookie-policy.php:144
+#: admin/views/cookie-policy.php:151
 msgid "Mandatory for LGPD (Art. 41). Under POPIA, the head of a public or private body is the Information Officer by default; name and contact email are required by this POPIA template. Recommended for GDPR where no DPO is legally required."
 msgstr ""
 
-#: admin/views/cookie-policy.php:152
-#: admin/views/cookie-policy.php:222
+#: admin/views/cookie-policy.php:159
+#: admin/views/cookie-policy.php:229
 msgid "Jurisdiction"
 msgstr ""
 
-#: admin/views/cookie-policy.php:156
+#: admin/views/cookie-policy.php:163
 msgid "Primary jurisdiction"
 msgstr ""
 
-#: admin/views/cookie-policy.php:158
-#: admin/views/cookie-policy.php:224
+#: admin/views/cookie-policy.php:165
+#: admin/views/cookie-policy.php:231
 msgid "GDPR (EU / EEA / UK)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:159
-#: admin/views/cookie-policy.php:225
+#: admin/views/cookie-policy.php:166
+#: admin/views/cookie-policy.php:232
 msgid "CCPA / CPRA (California, USA)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:160
-#: admin/views/cookie-policy.php:226
+#: admin/views/cookie-policy.php:167
+#: admin/views/cookie-policy.php:233
 msgid "LGPD (Brazil)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:161
-#: admin/views/cookie-policy.php:227
+#: admin/views/cookie-policy.php:168
+#: admin/views/cookie-policy.php:234
 #: admin/views/setup.php:137
 msgid "POPIA (South Africa)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:163
+#: admin/views/cookie-policy.php:170
 msgid "Override per shortcode call with [faz_cookie_policy_complete jurisdiction=\"...\"]."
 msgstr ""
 
-#: admin/views/cookie-policy.php:164
+#: admin/views/cookie-policy.php:171
 msgid "For CCPA, review the rights section in Policy text below and configure the request methods your business provides. The default email-only wording does not fit every business."
 msgstr ""
 
-#: admin/views/cookie-policy.php:181
+#: admin/views/cookie-policy.php:188
 msgid "Third-party services"
 msgstr ""
 
-#: admin/views/cookie-policy.php:183
-#: admin/views/cookie-policy.php:212
+#: admin/views/cookie-policy.php:190
+#: admin/views/cookie-policy.php:219
 msgid "— advanced, optional"
 msgstr ""
 
-#: admin/views/cookie-policy.php:189
+#: admin/views/cookie-policy.php:196
 msgid "<strong>You probably don't need this.</strong> If you've run the cookie scanner (section 5 below), the policy already names every service from your site's actual cookies. This section is only useful for services that exchange data with third parties <em>without setting cookies</em> — for example: server-side Google Tag Manager, Meta CAPI server events, pixel iframes that block the visitor cookie store, embedded analytics that opt out of cookies. Leave it empty unless you know one of those applies."
 msgstr ""
 
-#: admin/views/cookie-policy.php:193
+#: admin/views/cookie-policy.php:200
 msgid "Pre-tick services whose tracking domains were observed by the cookie scanner. You still need to click Save to commit."
 msgstr ""
 
-#: admin/views/cookie-policy.php:193
+#: admin/views/cookie-policy.php:200
 #: admin/views/gvl.php:50
 msgid "Auto-detect from cookie scan"
 msgstr ""
 
-#: admin/views/cookie-policy.php:210
+#: admin/views/cookie-policy.php:217
 msgid "Policy text"
 msgstr ""
 
-#: admin/views/cookie-policy.php:218
+#: admin/views/cookie-policy.php:225
 msgid "<strong>You probably don't need this.</strong> The shipped sections are reviewed starting points. Fill a box only to replace that section with your own wording — placeholders such as <code>{{COMPANY_NAME}}</code> keep working inside it. Text you write here is <strong>your</strong> document, so review the disclaimer setting below accordingly. Leave a box empty to keep the shipped text."
 msgstr ""
 
-#: admin/views/cookie-policy.php:231
+#: admin/views/cookie-policy.php:238
 #: admin/views/cookies.php:49
 #: admin/views/setup.php:198
 msgid "Language"
 msgstr ""
 
-#: admin/views/cookie-policy.php:247
+#: admin/views/cookie-policy.php:254
 msgid "Load sections"
 msgstr ""
 
-#: admin/views/cookie-policy.php:252
+#: admin/views/cookie-policy.php:259
 msgid "CCPA request methods: the default rights section uses the privacy email. Email alone is appropriate only for a business operating exclusively online with a direct relationship with the consumers whose information it collects. Otherwise, replace the rights section below with at least two designated request methods, including a toll-free number and a method on your website. Use your real contact details in every published language."
 msgstr ""
 
-#: admin/views/cookie-policy.php:253
+#: admin/views/cookie-policy.php:260
 msgid "Also describe how to request a limit on sensitive information use and disclosure when that right applies. Provide the required website link and request method; an opt-out or limit request must not require identity verification or an account."
 msgstr ""
 
-#: admin/views/cookie-policy.php:253
+#: admin/views/cookie-policy.php:260
 msgid "CPPA request guidance"
 msgstr ""
 
-#: admin/views/cookie-policy.php:263
+#: admin/views/cookie-policy.php:270
 msgid "Cookies on this site"
 msgstr ""
 
 #. translators: %s: URL of the Cookies admin page
-#: admin/views/cookie-policy.php:271
+#: admin/views/cookie-policy.php:278
 #, php-format
 msgid "The cookie list is auto-populated from the <a href=\"%s\">Cookies admin page</a>. Add or scan cookies there; the generator reads the latest snapshot at render time."
 msgstr ""
 
-#: admin/views/cookie-policy.php:283
+#: admin/views/cookie-policy.php:290
 msgid "Retention &amp; links"
 msgstr ""
 
-#: admin/views/cookie-policy.php:287
+#: admin/views/cookie-policy.php:294
 msgid "Declared fallback retention period (months)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:289
+#: admin/views/cookie-policy.php:296
 msgid "Used only as a policy declaration when no shorter cookie-specific period applies. It does not change consent-log or third-party analytics retention settings."
 msgstr ""
 
-#: admin/views/cookie-policy.php:289
+#: admin/views/cookie-policy.php:296
 msgid "The period the policy states for consent records is the consent log retention set under Settings."
 msgstr ""
 
-#: admin/views/cookie-policy.php:293
+#: admin/views/cookie-policy.php:300
 msgid "https://example.com/privacy"
 msgstr ""
 
-#: admin/views/cookie-policy.php:302
+#: admin/views/cookie-policy.php:309
 msgid "Default language"
 msgstr ""
 
-#: admin/views/cookie-policy.php:306
+#: admin/views/cookie-policy.php:313
 msgid "Force a specific language (otherwise follows visitor locale)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:308
+#: admin/views/cookie-policy.php:315
 msgid "Follow visitor locale (recommended)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:328
+#: admin/views/cookie-policy.php:335
 msgid "Footer disclaimer"
 msgstr ""
 
-#: admin/views/cookie-policy.php:335
+#: admin/views/cookie-policy.php:342
 msgid "Show the disclaimer at the bottom of the policy"
 msgstr ""
 
-#: admin/views/cookie-policy.php:337
+#: admin/views/cookie-policy.php:344
 msgid "When enabled, a short notice is appended to clarify that the generated policy is a template and not legal advice. Recommended for sites without an in-house legal review."
 msgstr ""
 
-#: admin/views/cookie-policy.php:340
+#: admin/views/cookie-policy.php:347
 msgid "Custom disclaimer text (optional)"
 msgstr ""
 
-#: admin/views/cookie-policy.php:341
+#: admin/views/cookie-policy.php:348
 msgid "Leave empty to use the default localised disclaimer."
 msgstr ""
 
-#: admin/views/cookie-policy.php:342
+#: admin/views/cookie-policy.php:349
 msgid "Basic HTML is allowed (links, emphasis, line breaks). Leave blank to fall back to the standard FAZ disclaimer in the active language."
 msgstr ""
 
-#: admin/views/cookie-policy.php:350
+#: admin/views/cookie-policy.php:357
 msgid "Save settings"
 msgstr ""
 
-#: admin/views/cookie-policy.php:351
+#: admin/views/cookie-policy.php:358
 #: admin/views/geo-routing.php:42
 msgid "Preview"
 msgstr ""
 
-#: admin/views/cookie-policy.php:361
+#: admin/views/cookie-policy.php:368
 msgid "Embed the policy"
 msgstr ""
 
-#: admin/views/cookie-policy.php:364
+#: admin/views/cookie-policy.php:371
 msgid "Paste this shortcode on any page or post:"
 msgstr ""
 
-#: admin/views/cookie-policy.php:366
+#: admin/views/cookie-policy.php:373
 msgid "With explicit language or jurisdiction:"
 msgstr ""
 
-#: admin/views/cookie-policy.php:372
+#: admin/views/cookie-policy.php:379
 msgid "By default the policy does <strong>not</strong> print its own title — your page already has one, so a second \"Cookie Policy\" heading would duplicate it. Add <code>show_title=\"true\"</code> if you embed the policy somewhere without a page title and want the heading back."
 msgstr ""
 
-#: admin/views/cookie-policy.php:374
+#: admin/views/cookie-policy.php:381
 msgid "<strong>Note:</strong> the long-standing <code>[faz_cookie_policy]</code> shortcode (with <code>site_name</code> / <code>contact</code> / <code>show_table</code> attributes) is still supported for backward compatibility. The new <code>[faz_cookie_policy_complete]</code> renders the jurisdiction-aware template from the form above."
 msgstr ""
 
-#: admin/views/cookie-policy.php:377
+#: admin/views/cookie-policy.php:384
 msgid "Editor compatibility:"
 msgstr ""
 
-#: admin/views/cookie-policy.php:379
+#: admin/views/cookie-policy.php:386
 msgid "Classic editor: paste the shortcode anywhere in the content area."
 msgstr ""
 
-#: admin/views/cookie-policy.php:380
+#: admin/views/cookie-policy.php:387
 msgid "Gutenberg / block editor: add a <strong>Shortcode block</strong>, paste the code inside."
 msgstr ""
 
-#: admin/views/cookie-policy.php:381
+#: admin/views/cookie-policy.php:388
 msgid "Page builders (Bricks, Elementor, Beaver, Divi, WPBakery): use the builder's <strong>Shortcode</strong> widget/element and paste the code. Some builders (Bricks in particular) skip <code>the_content()</code> entirely on pages without a builder template, so the bare shortcode in the WP editor will not render — use the shortcode element of your builder instead."
 msgstr ""
 
-#: admin/views/cookie-policy.php:382
+#: admin/views/cookie-policy.php:389
 msgid "Theme template files: <code>echo do_shortcode( '[faz_cookie_policy_complete]' );</code>"
 msgstr ""
 
-#: admin/views/cookie-policy.php:383
+#: admin/views/cookie-policy.php:390
 msgid "WordPress block templates (FSE themes like Twenty Twenty-Four/Five): add a Shortcode block to your <em>Single Page</em> template, or use the Shortcode block on the individual page."
 msgstr ""
 
-#: admin/views/cookie-policy.php:391
+#: admin/views/cookie-policy.php:398
 msgid "Close preview"
 msgstr ""
 
@@ -5398,10 +5631,6 @@ msgstr ""
 msgid "Attribute"
 msgstr ""
 
-#: admin/views/cookies.php:294
-msgid "Default"
-msgstr ""
-
 #: admin/views/cookies.php:302
 msgid "Comma-separated list of columns. Available: <code>name</code>, <code>domain</code>, <code>duration</code>, <code>description</code>, <code>category</code>"
 msgstr ""
@@ -5587,7 +5816,7 @@ msgid "Let the plugin load Google Analytics 4 or a Google tag (G-, GT-), Google 
 msgstr ""
 
 #: admin/views/gcm.php:37
-msgid "Each tag waits for the same consent a copy pasted into the theme would: Google Analytics for Analytics, Google Ads and Floodlight for Marketing, the Tag Manager container for its catalogue category. With Advanced Consent Mode on, Google Analytics and Google Ads load before consent in cookieless mode; a Tag Manager container always waits for consent, because it can run tags that ignore Consent Mode."
+msgid "Each tag waits for the same consent a copy pasted into the theme would: Google Analytics for Analytics, Google Ads and Floodlight for Marketing, the Tag Manager container for its catalogue category. With Advanced Consent Mode on, Google Analytics and Google Ads load before consent in cookieless mode; a Tag Manager container waits for consent, because it can run tags that ignore Consent Mode, unless you also turn on the Tag Manager option under Advanced Consent Mode."
 msgstr ""
 
 #: admin/views/gcm.php:38
@@ -5679,34 +5908,50 @@ msgid "This lets Google tags (gtag.js / GA4 / Google Ads) load BEFORE consent."
 msgstr ""
 
 #: admin/views/gcm.php:146
-msgid "They run with consent default → denied, so pre-consent hits are cookieless (Google's \"Advanced\"/modeled mode) and upgrade to full measurement once the visitor accepts. Non-Google trackers and the Google Tag Manager container (gtm.js) stay fully blocked."
+msgid "They run with consent default → denied, so pre-consent hits are cookieless (Google's \"Advanced\"/modeled mode) and upgrade to full measurement once the visitor accepts. Non-Google trackers stay fully blocked, and so does the Google Tag Manager container (gtm.js) unless you turn on the option below."
 msgstr ""
 
 #: admin/views/gcm.php:147
 msgid "Leave this OFF for the strictest, block-everything-before-consent behaviour. Loading Google before consent is a legal judgement call: some EU authorities still treat cookieless pings as a third-party transfer, so enabling it is your responsibility as the site operator. Default: off."
 msgstr ""
 
-#: admin/views/gcm.php:155
+#: admin/views/gcm.php:154
+msgid "Also load the Google Tag Manager container before consent"
+msgstr ""
+
+#: admin/views/gcm.php:157
+msgid "For sites that configure Google Analytics 4 and Google Ads conversions inside Google Tag Manager. The container (gtm.js) loads before consent behind the same consent default → denied, so the Google tags in it can send cookieless pings that Google uses for conversion modelling. It loads for every visitor, including those who reject all categories: that is the point of the option, and for them the Google tags inside it stay on denied. With per-service consent turned on, a visitor who switches off the Google Tag Manager service keeps the container blocked. The noscript iframe stays blocked. Only works together with Advanced Consent Mode. Default: off."
+msgstr ""
+
+#: admin/views/gcm.php:160
+msgid "You become responsible for every tag inside the container."
+msgstr ""
+
+#: admin/views/gcm.php:161
+msgid "A container can run tags that do not read Consent Mode: Meta Pixel, LinkedIn, TikTok, Hotjar, custom HTML. The plugin still blocks the trackers it recognises when the container injects them, but it cannot see every tag a container can run, so it no longer guarantees that nothing tracks before consent. Before turning this on, open each non-Google tag in Tag Manager and set its Consent Settings to \"Require additional consent for tag to fire\" with the matching consent type (for example ad_storage), or use a trigger that waits for consent. Keep the Tag Manager snippet in a script of its own: a script that also holds another tracker's code (for example a Meta Pixel snippet pasted in the same box) keeps waiting for consent."
+msgstr ""
+
+#: admin/views/gcm.php:169
 msgid "Google Additional Consent Mode (GACM)"
 msgstr ""
 
-#: admin/views/gcm.php:162
+#: admin/views/gcm.php:176
 msgid "Enable GACM"
 msgstr ""
 
-#: admin/views/gcm.php:166
+#: admin/views/gcm.php:180
 msgid "Ad Technology Provider IDs"
 msgstr ""
 
-#: admin/views/gcm.php:167
+#: admin/views/gcm.php:181
 msgid "Comma-separated provider IDs, e.g. 89,91,128"
 msgstr ""
 
-#: admin/views/gcm.php:168
+#: admin/views/gcm.php:182
 msgid "Google Ad Tech Provider IDs to include in the AC string."
 msgstr ""
 
-#: admin/views/gcm.php:174
+#: admin/views/gcm.php:188
 msgid "Save GCM Settings"
 msgstr ""
 
@@ -7619,95 +7864,95 @@ msgid "Manage cookie preferences"
 msgstr ""
 
 #. translators: {name} is replaced with the cookie category name (appears twice, do not translate {name})
-#: frontend/class-frontend.php:1334
+#: frontend/class-frontend.php:1345
 msgid "{name} enabled, disable {name}"
 msgstr ""
 
 #. translators: {name} is replaced with the cookie category name (appears twice, do not translate {name})
-#: frontend/class-frontend.php:1336
+#: frontend/class-frontend.php:1347
 msgid "{name} disabled, enable {name}"
 msgstr ""
 
-#: frontend/class-frontend.php:4149
+#: frontend/class-frontend.php:4183
 #: frontend/modules/banner-rest/class-banner-rest.php:605
 msgid "Your cookie preferences have been saved."
 msgstr ""
 
-#: frontend/class-frontend.php:4151
+#: frontend/class-frontend.php:4185
 #: frontend/modules/banner-rest/class-banner-rest.php:607
 msgid "Customise Consent Preferences"
 msgstr ""
 
-#: frontend/class-frontend.php:4152
+#: frontend/class-frontend.php:4186
 #: frontend/modules/banner-rest/class-banner-rest.php:608
 msgid "Service consent"
 msgstr ""
 
-#: frontend/class-frontend.php:4154
+#: frontend/class-frontend.php:4188
 #: frontend/modules/banner-rest/class-banner-rest.php:610
 msgid "Cookie consent"
 msgstr ""
 
-#: frontend/class-frontend.php:4155
+#: frontend/class-frontend.php:4189
 #: frontend/modules/banner-rest/class-banner-rest.php:611
 msgid "Vendor consent"
 msgstr ""
 
-#: frontend/class-frontend.php:4156
+#: frontend/class-frontend.php:4190
 #: frontend/modules/banner-rest/class-banner-rest.php:612
 msgid "These cookies are set by the embedded service on its own domain and are controlled by allowing or blocking the embed above — they cannot be removed individually."
 msgstr ""
 
 #. translators: %d is the minimum digital age of consent.
-#: frontend/class-frontend.php:4160
+#: frontend/class-frontend.php:4194
 #: frontend/modules/banner-rest/class-banner-rest.php:617
 #, php-format
 msgid "I confirm I am at least %d years old"
 msgstr ""
 
-#: frontend/class-frontend.php:4161
+#: frontend/class-frontend.php:4195
 #: frontend/modules/banner-rest/class-banner-rest.php:618
 msgid "Please confirm you meet the minimum age to accept optional cookies."
 msgstr ""
 
 #. translators: %d is a number of seconds.
-#: frontend/class-frontend.php:4168
+#: frontend/class-frontend.php:4202
 #: frontend/modules/banner-rest/class-banner-rest.php:620
 #, php-format
 msgid "Banner closes automatically in %d s..."
 msgstr ""
 
-#: frontend/class-frontend.php:4171
+#: frontend/class-frontend.php:4205
 #: frontend/modules/banner-rest/class-banner-rest.php:623
 msgid "Consent"
 msgstr ""
 
-#: frontend/class-frontend.php:4172
+#: frontend/class-frontend.php:4206
 #: frontend/modules/banner-rest/class-banner-rest.php:624
 msgid "Cookie retention"
 msgstr ""
 
-#: frontend/class-frontend.php:4173
+#: frontend/class-frontend.php:4207
 #: frontend/modules/banner-rest/class-banner-rest.php:625
 msgid "Features"
 msgstr ""
 
-#: frontend/class-frontend.php:4174
+#: frontend/class-frontend.php:4208
 #: frontend/modules/banner-rest/class-banner-rest.php:626
 msgid "Legitimate Interest"
 msgstr ""
 
-#: frontend/class-frontend.php:4175
+#: frontend/class-frontend.php:4209
 #: frontend/modules/banner-rest/class-banner-rest.php:627
 msgid "Some vendors process your data on the basis of legitimate interest rather than consent. You have the right to object: switch a purpose off to object to that processing."
 msgstr ""
 
-#: frontend/class-frontend.php:4176
+#: frontend/class-frontend.php:4210
 #: frontend/modules/banner-rest/class-banner-rest.php:628
 msgid "IAB Vendor Consent"
 msgstr ""
 
-#: frontend/class-frontend.php:4177
+#: frontend/class-frontend.php:4211
 #: frontend/modules/banner-rest/class-banner-rest.php:629
 msgid "Allow processing based on legitimate interest"
 msgstr ""
@@ -7817,7 +8062,7 @@ msgid "A button that opens the cookie consent preferences."
 msgstr ""
 
 #: includes/blocks/class-blocks.php:173
-#: includes/class-cookie-policy-shortcode.php:95
+#: includes/class-cookie-policy-shortcode.php:97
 msgid "Manage Cookie Preferences"
 msgstr ""
 
@@ -7858,110 +8103,110 @@ msgstr ""
 msgid "Downloaded %d cookie definitions"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:69
+#: includes/class-cookie-policy-shortcode.php:71
 msgid "What Are Cookies"
 msgstr ""
 
 #. translators: %s: site name
-#: includes/class-cookie-policy-shortcode.php:72
+#: includes/class-cookie-policy-shortcode.php:74
 #, php-format
 msgid "Cookies are small text files that are placed on your device when you visit %s. They are widely used to make websites work more efficiently, as well as to provide information to the website owners."
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:75
+#: includes/class-cookie-policy-shortcode.php:77
 msgid "How We Use Cookies"
 msgstr ""
 
 #. translators: %s: site name
-#: includes/class-cookie-policy-shortcode.php:78
+#: includes/class-cookie-policy-shortcode.php:80
 #, php-format
 msgid "%s uses cookies for several purposes, including:"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:81
+#: includes/class-cookie-policy-shortcode.php:83
 msgid "Necessary cookies"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:81
+#: includes/class-cookie-policy-shortcode.php:83
 msgid "These cookies are essential for the website to function properly. They enable basic functions like page navigation, access to secure areas, and shopping cart functionality. The website cannot function properly without these cookies."
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:82
+#: includes/class-cookie-policy-shortcode.php:84
 msgid "Functional cookies"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:82
+#: includes/class-cookie-policy-shortcode.php:84
 msgid "These cookies enable the website to remember choices you make (such as your language preference or region) and provide enhanced, more personalised features."
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:83
+#: includes/class-cookie-policy-shortcode.php:85
 msgid "Analytics cookies"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:83
+#: includes/class-cookie-policy-shortcode.php:85
 msgid "These cookies help us understand how visitors interact with the website by collecting and reporting information anonymously. This helps us improve the website and your experience."
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:84
+#: includes/class-cookie-policy-shortcode.php:86
 msgid "Marketing cookies"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:84
+#: includes/class-cookie-policy-shortcode.php:86
 msgid "These cookies are used to deliver advertisements that are relevant to you and your interests. They are also used to limit the number of times you see an advertisement and help measure the effectiveness of advertising campaigns."
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:88
+#: includes/class-cookie-policy-shortcode.php:90
 msgid "Cookies We Use"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:89
+#: includes/class-cookie-policy-shortcode.php:91
 msgid "The table below lists the cookies used on this website, along with their purpose, duration, and category."
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:93
+#: includes/class-cookie-policy-shortcode.php:95
 msgid "How to Manage Cookies"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:96
+#: includes/class-cookie-policy-shortcode.php:98
 msgid "You can also control cookies through your browser settings. Most browsers allow you to:"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:98
+#: includes/class-cookie-policy-shortcode.php:100
 msgid "View what cookies are stored and delete them individually"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:99
+#: includes/class-cookie-policy-shortcode.php:101
 msgid "Block third-party cookies"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:100
+#: includes/class-cookie-policy-shortcode.php:102
 msgid "Block cookies from specific sites"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:101
+#: includes/class-cookie-policy-shortcode.php:103
 msgid "Block all cookies from being set"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:102
+#: includes/class-cookie-policy-shortcode.php:104
 msgid "Delete all cookies when you close your browser"
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:104
+#: includes/class-cookie-policy-shortcode.php:106
 msgid "Please note that if you disable cookies, some features of this website may not function properly."
 msgstr ""
 
-#: includes/class-cookie-policy-shortcode.php:106
+#: includes/class-cookie-policy-shortcode.php:108
 msgid "More Information"
 msgstr ""
 
 #. translators: %s: contact email address wrapped in a mailto link
-#: includes/class-cookie-policy-shortcode.php:109
+#: includes/class-cookie-policy-shortcode.php:111
 #, php-format
 msgid "If you have questions about our use of cookies, please contact us at %s."
 msgstr ""
 
 #. translators: %s: current date
-#: includes/class-cookie-policy-shortcode.php:113
+#: includes/class-cookie-policy-shortcode.php:115
 #, php-format
 msgid "This cookie policy was last updated on %s."
 msgstr ""

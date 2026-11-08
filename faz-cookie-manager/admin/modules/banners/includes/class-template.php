@@ -105,6 +105,13 @@ class Template {
 	protected $cache_group = 'banner_template';
 
 	/**
+	 * Config fingerprint the slot was fixed with by load(), or null.
+	 *
+	 * @var string|null
+	 */
+	private $slot_config = null;
+
+	/**
 	 * Language of the template
 	 *
 	 * @var string
@@ -191,7 +198,11 @@ class Template {
 	 * @return void
 	 */
 	public function load() {
-		$stored = $this->get_stored();
+		// generate() normalises the config (categoryPreview) before update()
+		// stores the result, so the slot is fixed from the config as read here:
+		// otherwise the write could land in a slot the next read never looks in.
+		$this->slot_config = $this->config_fingerprint();
+		$stored            = $this->get_stored();
 		if ( true === $this->is_preview()
 			|| empty( $stored )
 			|| ! isset( $stored['layout_signature'] )
@@ -387,6 +398,54 @@ class Template {
 		return $this->styles;
 	}
 	/**
+	 * Rules for the Save button colours and the hover colours.
+	 *
+	 * Only what is set gets a rule: with these fields empty a banner keeps the
+	 * CSS it has today, where Save follows the Settings button and hover is the
+	 * template's 80% opacity. Save follows Settings on hover too, unless it has
+	 * colours of its own, because the Settings hover colours were not chosen
+	 * for them.
+	 *
+	 * @param array $css_vars Custom properties emitted for this banner.
+	 * @return string
+	 */
+	private static function custom_button_rules( $css_vars ) {
+		$is_set = static function ( $name ) use ( $css_vars ) {
+			return ! empty( $css_vars[ $name ] );
+		};
+		$hover  = static function ( $selector, $tag ) use ( $is_set ) {
+			$rule = '';
+			if ( $is_set( '--faz-' . $tag . '-hover-background-color' ) ) {
+				$rule .= 'background:var(--faz-' . $tag . '-hover-background-color);';
+			}
+			if ( $is_set( '--faz-' . $tag . '-hover-color' ) ) {
+				$rule .= 'color:var(--faz-' . $tag . '-hover-color);';
+			}
+			return '' === $rule ? '' : $selector . ':hover{' . $rule . 'opacity:1;}';
+		};
+
+		$save  = '.faz-btn-preferences[data-faz-tag="detail-save-button"]';
+		$rules = $hover( '.faz-btn-accept', 'accept-button' )
+			. $hover( '.faz-btn-reject', 'reject-button' )
+			. $hover( '.faz-btn-customize', 'settings-button' );
+
+		$save_rule = '';
+		foreach ( array( 'color' => 'color', 'background' => 'background-color', 'border-color' => 'border-color' ) as $property => $key ) {
+			if ( $is_set( '--faz-detail-save-button-custom-' . $key ) ) {
+				$save_rule .= $property . ':var(--faz-detail-save-button-custom-' . $key . ');';
+			}
+		}
+		if ( '' !== $save_rule ) {
+			$rules .= $save . '{' . $save_rule . '}';
+		}
+		$save_hover = $hover( $save, 'detail-save-button' );
+		if ( '' === $save_hover && '' === $save_rule ) {
+			$save_hover = $hover( $save, 'settings-button' );
+		}
+		return $rules . $save_hover;
+	}
+
+	/**
 	 * Get template HTML
 	 *
 	 * @return string
@@ -523,6 +582,7 @@ class Template {
 			}
 
 			$css_vars = array();
+			$revisit_custom = false;
 
 			foreach ( $elements as $element ) {
 				if ( ! $element instanceof \DOMElement ) {
@@ -571,6 +631,13 @@ class Template {
 						continue;
 					}
 				}
+				// An empty notice title is not rendered: the element keeps its
+				// bottom margin and a11y.js turns it into an <h2> with no text.
+				if ( 'title' === $tag && 0 === $element->getElementsByTagName( 'img' )->length
+					&& '' === trim( str_replace( "\xC2\xA0", ' ', $element->textContent ) ) ) {
+					$element->parentNode->removeChild( $element ); //phpcs:ignore WordPress.NamingConventions.ValidVariableName
+					continue;
+				}
 				// Brand logo: set img src from config meta.url (custom upload).
 				if ( 'brand-logo' === $tag && isset( $config['meta']['url'] ) && '#' !== $config['meta']['url'] ) {
 					$logo_imgs = $element->getElementsByTagName( 'img' );
@@ -578,10 +645,33 @@ class Template {
 						$logo_img->setAttribute( 'src', esc_url( $config['meta']['url'] ) );
 					}
 				}
+				// Revisit widget: a custom image replaces the default icon. script.js
+				// swaps the default icon for an inline SVG, and skips an image with
+				// this class whatever its URL says. The button already carries the
+				// accessible name, so the image needs no text of its own.
+				if ( 'revisit-consent' === $tag && ! empty( $config['meta']['url'] ) && '#' !== $config['meta']['url'] ) {
+					$revisit_url = esc_url_raw( $config['meta']['url'], array( 'http', 'https' ) );
+					if ( '' !== $revisit_url ) {
+						foreach ( $element->getElementsByTagName( 'img' ) as $revisit_img ) {
+							$revisit_img->setAttribute( 'src', $revisit_url );
+							// Added to the classes already there: skip-lazy keeps lazy loaders off it.
+							$revisit_img->setAttribute( 'class', trim( $revisit_img->getAttribute( 'class' ) . ' faz-revisit-custom-image' ) );
+							$revisit_img->setAttribute( 'alt', '' );
+						}
+						$revisit_custom = true;
+					}
+				}
 				$preview = $this->is_preview();
 				$enabled = isset( $config['status'] ) && false === $preview ? $config['status'] : true;
 				if ( 'revisit-consent' === $tag && ! empty( $properties['config']['revisitConsent']['verifiedAlternative'] ) ) {
 					$enabled = true; // Hidden fallback; script.js checks the live footer.
+				}
+				// The GPC note explains why the opt-out is locked, and the lock
+				// follows the browser's signal wherever the visitor is. Only the
+				// browser knows whether the signal is there, so the note is always
+				// rendered and _fazSetCCPAOptions() drops it when it is not.
+				if ( 'optout-gpc-option' === $tag ) {
+					$enabled = true;
 				}
 
 				// Category toggles are required for GDPR granular consent — never remove.
@@ -630,6 +720,30 @@ class Template {
 				$css_vars['--faz-btn-border-radius'] = $radius;
 			}
 
+			// Notice background opacity. Only the background colour gets an
+			// alpha: CSS opacity on the notice would fade the text and the
+			// buttons with it. Both values are shape-checked on save, and the
+			// colour is re-checked here because the result is emitted the same
+			// way as every other colour above.
+			$opacity = isset( $properties['settings']['noticeOpacity'] )
+				? faz_sanitize_opacity_percent( $properties['settings']['noticeOpacity'] )
+				: '';
+			if ( '' !== $opacity && isset( $css_vars['--faz-notice-background-color'] ) ) {
+				$css_vars['--faz-notice-background-color'] = faz_sanitize_color(
+					faz_color_with_opacity( $css_vars['--faz-notice-background-color'], $opacity )
+				);
+			}
+
+			// Notice text alignment, an allow-listed keyword. The template CSS
+			// has no rule for it, so one is added below only when it is set:
+			// an empty setting leaves every existing banner as it was.
+			$text_align = isset( $properties['settings']['textAlign'] )
+				? faz_sanitize_text_align( $properties['settings']['textAlign'] )
+				: '';
+			if ( '' !== $text_align ) {
+				$css_vars['--faz-notice-text-align'] = $text_align;
+			}
+
 			if ( ! empty( $css_vars ) ) {
 				$vars_string = '';
 				foreach ( $css_vars as $var => $val ) {
@@ -646,6 +760,13 @@ class Template {
 					. '.faz-modal{' . $vars_string . '}'
 					. '.faz-btn-revisit-wrapper{' . $vars_string . '}'
 					. $this->styles;
+				if ( '' !== $text_align ) {
+					$this->styles .= '.faz-consent-container .faz-title,.faz-consent-container .faz-notice-des{text-align:var(--faz-notice-text-align);}';
+				}
+				$this->styles .= self::custom_button_rules( $css_vars );
+				if ( $revisit_custom ) {
+					$this->styles .= '.faz-btn-revisit-wrapper .faz-btn-revisit img.faz-revisit-custom-image{object-fit:contain;}';
+				}
 			}
 
 			$this->html = $dom->saveHTML( $dom->documentElement ); //phpcs:ignore WordPress.NamingConventions.ValidVariableName
@@ -701,10 +822,34 @@ class Template {
 		if ( '' !== $rendition ) {
 			$suffix .= ':as-' . sanitize_key( $rendition );
 		}
+		// A geo ruleset rewrites the config in memory before the template is
+		// built (Geo_Runtime::apply_ui_requirements(): equal prominence copies
+		// Accept's styles, hover colours included, onto Reject; other rules
+		// switch buttons and the preference centre on). Two rulesets that share
+		// banner, language and regime can therefore need different markup and
+		// CSS, so under a ruleset the slot carries a fingerprint of the
+		// effective config. Without one the config is the stored row, which a
+		// save clears the whole option for, so the historical key stays. The
+		// same clear on save keeps the fingerprinted slots from piling up.
+		if ( '' !== $regime ) {
+			$suffix .= ':cfg-' . ( null !== $this->slot_config ? $this->slot_config : $this->config_fingerprint() );
+		}
 		if ( $banner_id > 0 ) {
 			return 'banner_' . $banner_id . ':' . $this->language . $suffix;
 		}
 		return $this->language . $suffix;
+	}
+
+	/**
+	 * Short fingerprint of the banner config as it stands now.
+	 *
+	 * @return string
+	 */
+	private function config_fingerprint() {
+		$config = isset( $this->properties['config'] ) && is_array( $this->properties['config'] )
+			? $this->properties['config']
+			: array();
+		return substr( md5( (string) wp_json_encode( $config ) ), 0, 12 );
 	}
 
 	/**

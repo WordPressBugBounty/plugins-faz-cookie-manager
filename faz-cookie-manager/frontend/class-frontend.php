@@ -83,6 +83,17 @@ class Frontend {
 	const ATTR_TOKEN = '/\G[\s\/"\'=>]*+([^\s"\'>\/=]++)(?:\s*+=\s*+("[^"]*+"|\'[^\']*+\'|[^\s>"\'][^\s>]*+))?/';
 
 	/**
+	 * Marker attribute holding an XML element's prefix while the passes run.
+	 */
+	const XML_PREFIX_MARKER = 'data-faz-xml-prefix';
+
+	/**
+	 * Marker attribute holding the prefix of an XLink href under another name
+	 * while the passes run.
+	 */
+	const XML_XLINK_MARKER = 'data-faz-xml-xlink';
+
+	/**
 	 * One attribute token, anchored at the offset it is asked from: whatever
 	 * cannot start a name (whitespace, a slash, a stray quote, `=`, `>`) is
 	 * skipped, then a name, then optionally `=` and a value shaped as in
@@ -3545,8 +3556,10 @@ class Frontend {
 	 * gtag exemption is active (the denied default is already in front of
 	 * them in this response), and then still pass through the output buffer
 	 * like any pasted tag, so an explicit per-service rejection keeps them
-	 * blocked. In every other case they, and the Tag Manager container always,
-	 * are printed already parked (see Google_Tag::render()).
+	 * blocked. The Tag Manager container goes out live only when the site
+	 * owner also opted it in (`advanced_mode_gtm`, #385) and its own service
+	 * is not explicitly denied. In every other case the tags are printed
+	 * already parked (see Google_Tag::render()).
 	 *
 	 * @return void
 	 */
@@ -3571,6 +3584,10 @@ class Frontend {
 			$ids,
 			array(
 				'gtag_unblocked' => $this->gcm_advanced_exemption_active(),
+				// The container goes out live only under the opt-in (#385), and
+				// never past an explicit denial of its own service: the inline
+				// loader carries no URL the per-service matcher could read.
+				'gtm_unblocked'  => $this->gcm_gtm_exemption_active() && ! $this->is_service_explicitly_denied( 'google-tag-manager' ),
 				'data_layer'     => $this->gcm_datalayer_name(),
 				'hints'          => $hints,
 			)
@@ -3609,6 +3626,23 @@ class Frontend {
 		return $this->gcm_default_emitted
 			&& $this->gcm_settings
 			&& $this->gcm_settings->is_advanced_mode();
+	}
+
+	/**
+	 * Whether the Google Tag Manager container may load before consent on this
+	 * request (#385): the denied default was emitted in this response and
+	 * Gcm_Settings::is_advanced_gtm_mode() is true (Advanced mode on AND the
+	 * site owner opted the container in with `advanced_mode_gtm`). The settings
+	 * class is the one place that condition is written; the `_gcmAdvancedGtm`
+	 * store flag reads it too, so server and browser cannot drift apart. The
+	 * answer is site-wide, identical for every visitor, so Cache Compatibility
+	 * Mode output does not vary.
+	 *
+	 * @return bool
+	 */
+	private function gcm_gtm_exemption_active() {
+		return $this->gcm_advanced_exemption_active()
+			&& $this->gcm_settings->is_advanced_gtm_mode();
 	}
 
 	/**
@@ -4373,6 +4407,13 @@ class Frontend {
 		// the client blocker so dynamically-injected Google tags (which bypass
 		// the output buffer) are also allowed to load before consent.
 		$store['_gcmAdvanced'] = $this->gcm_settings ? (bool) $this->gcm_settings->is_advanced_mode() : false;
+		// Tag Manager container under Advanced mode (#385). Emitted ONLY when
+		// true so the _fazConfig blob stays byte-identical for every install
+		// that leaves the opt-in off. Site-wide, so it does not vary per
+		// visitor under Cache Compatibility Mode.
+		if ( $store['_gcmAdvanced'] && $this->gcm_settings->is_advanced_gtm_mode() ) {
+			$store['_gcmAdvancedGtm'] = true;
+		}
 
 		// IAB vendor data for preference center.
 		// Mirror the asset-enqueue gate above: the IAB/TCF preference UI is
@@ -4930,8 +4971,9 @@ class Frontend {
 	 *            `style` attributes neutralised in place (original in
 	 *            data-faz-css / data-faz-style) or parked whole.
 	 *
-	 * @param string $html Full page HTML.
-	 * @return string Modified HTML.
+	 * @param string $html Buffered response body.
+	 * @return string Modified HTML, the same HTML when nothing is blocked, or the
+	 *                original non-HTML response.
 	 */
 	public function process_output_buffer( $html ) {
 		// ob_start callbacks may receive null in edge cases (nested buffers, abort).
@@ -4941,6 +4983,256 @@ class Frontend {
 			return $this->refresh_srcdoc_proofs( $html );
 		}
 
+		// Some front-end endpoints (Breakdance's AJAX-at-any-URL, for
+		// example) send JSON after template_redirect has started this buffer.
+		// Inspect the response headers here, once the representation is known:
+		// rewriting tags inside JSON strings inserts unescaped attribute quotes
+		// and corrupts the payload. Blocking fails closed: only a response with
+		// exactly one well-formed, non-sniffed data media type skips it. An absent
+		// or malformed value, a type browsers sniff (`*/*`, `unknown/unknown`,
+		// `application/unknown`) and conflicting headers, of which nginx forwards
+		// only the first while php -S sends both and browsers use the last, may
+		// all render as HTML. Parameters do not make a type distinct. Request parameters or Accept headers must
+		// not let visitors opt an HTML page out of blocking.
+		$content_types = array();
+		foreach ( headers_list() as $header_line ) {
+			if ( 0 === stripos( $header_line, 'Content-Type:' ) ) {
+				$parts = explode( ';', substr( $header_line, 13 ), 2 );
+
+				$content_types[ strtolower( trim( $parts[0] ) ) ] = true;
+			}
+		}
+		$content_type = 1 === count( $content_types ) ? (string) key( $content_types ) : '';
+		$is_markup    = in_array( $content_type, array( '', 'text/html', 'application/xhtml+xml', '*/*', 'unknown/unknown', 'application/unknown', 'multipart/x-mixed-replace' ), true )
+			|| 1 !== preg_match( '/^[!#$%&\'*+.^_`|~0-9a-z-]+\/[!#$%&\'*+.^_`|~0-9a-z-]+$/D', $content_type );
+		$prefixed       = array();
+		$xlink_prefixes = array();
+		if ( in_array( $content_type, array( 'application/xml', 'text/xml', 'text/xsl' ), true ) || '+xml' === substr( $content_type, -4 ) ) {
+			// XML media types can contain active XHTML or SVG documents, and an
+			// XSL stylesheet (including the simplified form, whose root only
+			// carries xsl:version) or a document that applies one (top-level
+			// xml-stylesheet PI) can produce them. Let the parser distinguish
+			// real elements from escaped/CDATA data. Without a parser or a
+			// successful parse, retain the existing blocking path. Do not load
+			// DTDs or expand external entities: an internal DTD subset is
+			// blocked instead, because a namespace declared through an entity
+			// (Illustrator's SVG export) is invisible to a parser that does not
+			// expand it, and browsers do expand it.
+			$document = null;
+			if ( class_exists( 'DOMDocument' ) ) {
+				$candidate = new \DOMDocument();
+				if ( $candidate->loadXML( $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING ) ) {
+					$document = $candidate;
+				}
+			}
+			$has_subset = null !== $document && null !== $document->doctype && ! empty( $document->doctype->internalSubset );
+			if ( ! $is_markup ) {
+				$is_markup = null === $document
+					|| $has_subset
+					|| $document->getElementsByTagNameNS( 'http://www.w3.org/1999/xhtml', '*' )->length > 0
+					|| $document->getElementsByTagNameNS( 'http://www.w3.org/2000/svg', '*' )->length > 0
+					|| $document->getElementsByTagNameNS( 'http://www.w3.org/1999/XSL/Transform', '*' )->length > 0
+					|| ( null !== $document->documentElement && $document->documentElement->hasAttributeNS( 'http://www.w3.org/1999/XSL/Transform', 'version' ) );
+				if ( ! $is_markup ) {
+					foreach ( $document->childNodes as $node ) {
+						if ( XML_PI_NODE === $node->nodeType && 'xml-stylesheet' === $node->nodeName ) {
+							$is_markup = true;
+							break;
+						}
+					}
+				}
+			}
+			if ( $is_markup ) {
+				$prefixed = self::xml_prefixed_names( $html, $has_subset ? null : $document );
+				if ( null !== $document && ! $has_subset ) {
+					$xlink_prefixes = self::xml_xlink_aliases( $document );
+				}
+			}
+		}
+		if ( ! $is_markup ) {
+			return $html;
+		}
+		if ( empty( $prefixed ) && empty( $xlink_prefixes ) ) {
+			return $this->block_buffered_markup( $html );
+		}
+
+		// Every pass below looks for unprefixed names. Give them the elements an
+		// XML document bound to XHTML or SVG through a prefix, then put the
+		// prefix back. HTML is not involved: its parser has no namespace
+		// prefixes, and <svg:image> is an unknown element there.
+		//
+		// The passes also know only the conventional xlink:href, and a document
+		// can bind XLink to any prefix. A marker singles out the renamed
+		// attributes, so a real xlink:href is not mistaken for one of them.
+		$markup = empty( $prefixed ) ? $html : self::xml_strip_prefixes( $html, $prefixed );
+		$markup = self::xml_alias_xlink( $markup, $xlink_prefixes );
+		return self::xml_unalias_xlink( self::xml_restore_prefixes( $this->block_buffered_markup( $markup ), $prefixed ) );
+	}
+
+	/**
+	 * Qualified names in an XML document that the blocking passes must treat as
+	 * the element they stand for.
+	 *
+	 * @param string            $html     Document.
+	 * @param \DOMDocument|null $document Parsed document whose namespaces can be
+	 *                                    trusted. Null without one, which keeps
+	 *                                    every prefixed name of an active element.
+	 * @return string[] Names such as `s:image`.
+	 */
+	private static function xml_prefixed_names( $html, $document ) {
+		$active = array( 'noscript', 'script', 'image', 'use', 'feimage', 'body', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'iframe', 'style', 'img', 'video', 'audio', 'source', 'embed', 'object', 'track', 'input', 'link' );
+		$names  = array();
+		if ( null === $document ) {
+			if ( preg_match_all( '#<([a-zA-Z_][\w.-]*+:(?:' . implode( '|', $active ) . '))(?=[\s/>])#i', $html, $matches ) ) {
+				$names = $matches[1];
+			}
+			return array_values( array_unique( $names ) );
+		}
+		foreach ( array( 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/2000/svg' ) as $namespace ) {
+			foreach ( $document->getElementsByTagNameNS( $namespace, '*' ) as $element ) {
+				if ( '' !== (string) $element->prefix && in_array( strtolower( $element->localName ), $active, true ) ) {
+					$names[] = $element->prefix . ':' . $element->localName;
+				}
+			}
+		}
+		return array_values( array_unique( $names ) );
+	}
+
+	/**
+	 * Prefixes other than `xlink` that a parsed document binds to XLink on an
+	 * href attribute.
+	 *
+	 * @param \DOMDocument $document Parsed document.
+	 * @return string[] Prefixes.
+	 */
+	private static function xml_xlink_aliases( $document ) {
+		$aliases = array();
+		foreach ( ( new \DOMXPath( $document ) )->query( "//@*[namespace-uri()='http://www.w3.org/1999/xlink' and local-name()='href']" ) as $attribute ) {
+			if ( 'xlink' !== $attribute->prefix ) {
+				$aliases[] = $attribute->prefix;
+			}
+		}
+		return array_values( array_unique( $aliases ) );
+	}
+
+	/**
+	 * Give XLink hrefs under another prefix the name the passes look for, with
+	 * that prefix kept in a marker attribute just before it.
+	 *
+	 * @param string   $html    Document.
+	 * @param string[] $aliases Prefixes from xml_xlink_aliases().
+	 * @return string Document for the passes.
+	 */
+	private static function xml_alias_xlink( $html, $aliases ) {
+		if ( empty( $aliases ) ) {
+			return $html;
+		}
+		$renamed = preg_replace_callback(
+			'#(\s)(' . implode( '|', array_map( 'preg_quote', $aliases ) ) . '):href(?=\s*=)#',
+			function ( $m ) {
+				return $m[1] . self::XML_XLINK_MARKER . '="' . $m[2] . '" xlink:href';
+			},
+			$html
+		);
+		return null === $renamed ? $html : $renamed;
+	}
+
+	/**
+	 * Undo xml_alias_xlink(): the marker goes, and the attribute it precedes gets
+	 * its prefix back when a pass has not parked it.
+	 *
+	 * @param string $html Document after the passes.
+	 * @return string Document without the marker.
+	 */
+	private static function xml_unalias_xlink( $html ) {
+		if ( false === strpos( $html, self::XML_XLINK_MARKER ) ) {
+			return $html;
+		}
+		$restored = preg_replace( '#' . self::XML_XLINK_MARKER . '="([^"]*+)"\s++xlink:href(?=\s*=)#', '$1:href', $html );
+		if ( null === $restored ) {
+			return $html;
+		}
+		$cleaned = preg_replace( '#\s*+' . self::XML_XLINK_MARKER . '="[^"]*+"#', '', $restored );
+		return null === $cleaned ? $restored : $cleaned;
+	}
+
+	/**
+	 * Rename prefixed tags to the name the passes look for, with the prefix kept
+	 * in a marker attribute. End tags carry it too: the passes step over an end
+	 * tag's attributes.
+	 *
+	 * @param string   $html  Document.
+	 * @param string[] $names Qualified names from xml_prefixed_names().
+	 * @return string Document for the passes.
+	 */
+	private static function xml_strip_prefixes( $html, $names ) {
+		$alternatives = implode( '|', array_map( 'preg_quote', $names ) );
+		$renamed      = preg_replace_callback(
+			'#<(/?)(' . $alternatives . ')(?=[\s/>])#',
+			function ( $m ) {
+				list( $prefix, $local ) = explode( ':', $m[2], 2 );
+				return '<' . $m[1] . $local . ' ' . self::XML_PREFIX_MARKER . '="' . $prefix . '"';
+			},
+			$html
+		);
+		return null === $renamed ? $html : $renamed;
+	}
+
+	/**
+	 * Undo xml_strip_prefixes() on the passes' output, wherever a pass moved the
+	 * marker among the tag's attributes. A pass that rewrites a whole element
+	 * (script, style) writes a plain end tag, which would leave the XML
+	 * malformed and the page unrendered, so end tags then follow their open tag.
+	 *
+	 * @param string   $html  Document after the passes.
+	 * @param string[] $names Qualified names from xml_prefixed_names().
+	 * @return string Document with its prefixes back.
+	 */
+	private static function xml_restore_prefixes( $html, $names ) {
+		if ( false === strpos( $html, self::XML_PREFIX_MARKER ) ) {
+			return $html;
+		}
+		$restored = preg_replace_callback(
+			'#<(/?)([a-zA-Z][^\s/>]*+)((?:(?!\s' . self::XML_PREFIX_MARKER . '=)\s++[^\s"\'>/=]++(?:\s*+=\s*+(?:"[^"]*+"|\'[^\']*+\'|[^\s>"\'][^\s>]*+))?)*+)\s' . self::XML_PREFIX_MARKER . '="([^"]*+)"#',
+			function ( $m ) {
+				return '<' . $m[1] . $m[4] . ':' . $m[2] . $m[3];
+			},
+			$html
+		);
+		if ( null === $restored ) {
+			return $html;
+		}
+		foreach ( $names as $name ) {
+			$local = substr( $name, (int) strpos( $name, ':' ) + 1 );
+			$stack = array();
+			$fixed = preg_replace_callback(
+				'#<(/?)(' . preg_quote( $name, '#' ) . '|' . preg_quote( $local, '#' ) . ')(?=[\s/>])(' . self::ATTR_WALK . ')(/?)\s*+>#',
+				function ( $m ) use ( &$stack ) {
+					if ( '' === $m[1] ) {
+						if ( '' === $m[4] ) {
+							$stack[] = $m[2];
+						}
+						return $m[0];
+					}
+					$open = array_pop( $stack );
+					return null === $open ? $m[0] : '</' . $open . $m[3] . '>';
+				},
+				$restored
+			);
+			if ( null !== $fixed ) {
+				$restored = $fixed;
+			}
+		}
+		return $restored;
+	}
+
+	/**
+	 * Run the blocking passes over a response already known to be markup.
+	 *
+	 * @param string $html Markup.
+	 * @return string Modified markup.
+	 */
+	private function block_buffered_markup( $html ) {
 		$blocked_categories = $this->get_blocked_categories();
 		$has_service_consent = ! empty( $this->get_service_consent() );
 		if ( empty( $blocked_categories ) && ! $has_service_consent ) {
@@ -5514,8 +5806,9 @@ class Frontend {
 		// has already emitted a synchronous `consent default → denied` at the top
 		// of <head>, so these send cookieless/modeled pings and upgrade on
 		// consent instead of being hard-blocked. The GTM *container* (gtm.js) is
-		// intentionally NOT exempt: it can host non-Google tags that ignore
-		// Consent Mode.
+		// NOT exempt by default: it can host non-Google tags that ignore
+		// Consent Mode. Only the explicit `advanced_mode_gtm` opt-in (#385)
+		// adds it, see is_advanced_consent_exempt().
 		//
 		// The exemption is only sound while that default actually precedes the
 		// stack in THIS response — gcm_advanced_exemption_active() checks the
@@ -5527,9 +5820,7 @@ class Frontend {
 		// (`svc.<id>:no` → $svc_blocked === true), that deliberate choice wins
 		// and the tag stays hard-blocked. The exemption only applies to the
 		// pre-consent / category-default state, not an explicit rejection.
-		if ( true !== $svc_blocked
-			&& $this->gcm_advanced_exemption_active()
-			&& $this->is_gcm_managed_script( $attrs, $content ) ) {
+		if ( true !== $svc_blocked && $this->is_advanced_consent_exempt( $attrs, $content ) ) {
 			return $full;
 		}
 
@@ -5542,7 +5833,9 @@ class Frontend {
 	 *
 	 * Deliberately gtag-direct only: the GTM container (`gtm.js`) is excluded
 	 * because it can host non-Google tags that don't read Consent Mode, so
-	 * exempting it would let those load ungated.
+	 * exempting it would let those load ungated. The container has its own
+	 * matcher, is_gtm_container_script(), consulted only under the explicit
+	 * `advanced_mode_gtm` opt-in (#385) — see is_advanced_consent_exempt().
 	 *
 	 * The URL needles are kept in sync with `_fazIsGcmManaged()` in
 	 * frontend/js/script.js. The inline-call needles (`gtag('config'` /
@@ -5608,6 +5901,135 @@ class Frontend {
 			}
 		}
 
+		return false;
+	}
+
+	/**
+	 * Whether Advanced Consent Mode lets this script load before consent on
+	 * this request: a gtag-direct Google tag under the gtag exemption, or —
+	 * only with the `advanced_mode_gtm` opt-in (#385) — the Tag Manager
+	 * container. Callers check an explicit per-service denial first; this
+	 * method only answers the pre-consent / category-default question.
+	 *
+	 * Mirrors _fazIsAdvancedConsentExempt() in frontend/js/script.js.
+	 *
+	 * @param string $attrs   Script tag attributes.
+	 * @param string $content Inline script body.
+	 * @return bool
+	 */
+	private function is_advanced_consent_exempt( $attrs, $content ) {
+		if ( ! $this->gcm_advanced_exemption_active() ) {
+			return false;
+		}
+		if ( $this->is_gcm_managed_script( $attrs, $content ) ) {
+			return true;
+		}
+		return $this->gcm_gtm_exemption_active() && $this->is_gtm_container_script( $attrs, $content );
+	}
+
+	/**
+	 * Whether a script is the Google Tag Manager container loader (#385).
+	 *
+	 * A `src` is matched as host plus exact path: the host must be
+	 * googletagmanager.com or a subdomain of it (host_is_or_subdomain_of(),
+	 * so `googletagmanager.com.evil.example` and a query carrying the name do
+	 * not count) and the path must be `/gtm.js` — not the `/ns.html` noscript
+	 * frame, which runs without JavaScript and therefore without any Consent
+	 * Mode default, and not `/gtag/js`, which is_gcm_managed_script() owns.
+	 *
+	 * An inline body has no URL to read, so the standard container snippet —
+	 * which builds `https://www.googletagmanager.com/gtm.js?id=` + id — is
+	 * matched on the URL literal it carries, with that literal's host held to
+	 * the same host test. Only the URL literal counts: `gtm.start` or a
+	 * `dataLayer.push({` on its own is data for the container, not the
+	 * container. The literal has to open a string, so a gtm.js URL inside
+	 * another URL's query string does not count, and a body that also matches
+	 * a non-Google catalogue service (a GTM snippet bundled with a Meta Pixel
+	 * one) is not the container either: the exemption would cover the whole
+	 * <script>. Server-side containers on a first-party domain are not
+	 * matched and keep waiting for consent.
+	 *
+	 * The URL needle is kept in sync with _fazIsGtmContainer() in
+	 * frontend/js/script.js.
+	 *
+	 * @param string $attrs   Script tag attributes.
+	 * @param string $content Inline script body.
+	 * @return bool
+	 */
+	private function is_gtm_container_script( $attrs, $content ) {
+		$ctx = $this->get_provider_match_context( $attrs, $content );
+		$url = (string) $ctx['url'];
+		if ( '' !== $url ) {
+			foreach ( preg_split( '/[\s,]+/', $url, -1, PREG_SPLIT_NO_EMPTY ) as $faz_candidate ) {
+				$faz_host = strtolower( (string) \wp_parse_url( $faz_candidate, PHP_URL_HOST ) );
+				if ( '' !== $faz_host
+					&& $this->host_is_or_subdomain_of( $faz_host, 'googletagmanager.com' )
+					&& '/gtm.js' === strtolower( (string) \wp_parse_url( $faz_candidate, PHP_URL_PATH ) ) ) {
+					return true;
+				}
+			}
+			// A script with a src runs the src, never its body.
+			return false;
+		}
+		// The literal must be a URL whose HOST passes the same test, so a body
+		// mentioning `notgoogletagmanager.com/gtm.js` or
+		// `googletagmanager.com.evil.example/gtm.js` does not count. It must
+		// also open a string literal (a quote or backtick right before it), so a
+		// gtm.js URL carried in another URL's query string, as in
+		// `x.gif?u=//www.googletagmanager.com/gtm.js`, is not the container.
+		$faz_body = (string) $ctx['content'];
+		if ( ! preg_match_all( '#(?<=["\'`])(?:https?:)?//([a-z0-9.-]+)/gtm\.js(?![a-z0-9_.-])#i', $faz_body, $faz_m ) ) {
+			return false;
+		}
+		$faz_found = false;
+		foreach ( $faz_m[1] as $faz_host ) {
+			if ( $this->host_is_or_subdomain_of( strtolower( $faz_host ), 'googletagmanager.com' ) ) {
+				$faz_found = true;
+				break;
+			}
+		}
+		// The exemption covers the whole <script>, so a body that also carries
+		// another tracker's code (header-script boxes often hold the GTM snippet
+		// next to a Meta Pixel or Hotjar one) is not "the container": it waits
+		// for consent like any other tag.
+		return $faz_found && ! $this->inline_body_names_non_google_service( $faz_body );
+	}
+
+	/**
+	 * Whether an inline script body matches a catalogue service other than the
+	 * Consent-Mode-aware Google ones (#385 review).
+	 *
+	 * Every pattern of the per-service map is tested against the body: plain
+	 * code fragments (`fbq(`) as substrings, URL fragments
+	 * (`connect.facebook.net`) with the same boundary rule the URL matcher
+	 * uses. Google Tag Manager, Google Analytics, Google Ads and Site Kit's
+	 * gtag handle are the services Advanced Consent Mode already lets run
+	 * behind the denied default; any other match means the body runs code the
+	 * consent default does not govern.
+	 *
+	 * @param string $content Inline script body.
+	 * @return bool
+	 */
+	private function inline_body_names_non_google_service( $content ) {
+		$content = (string) $content;
+		if ( '' === $content ) {
+			return false;
+		}
+		$allowed = array( 'google-tag-manager', 'google-analytics', 'google-ads', 'google-sitekit' );
+		$lower   = strtolower( $content );
+		foreach ( $this->get_pattern_service_map() as $pattern => $service_ids ) {
+			$pattern = (string) $pattern;
+			if ( '' === $pattern || ! array_diff( (array) $service_ids, $allowed ) ) {
+				continue;
+			}
+			$is_url  = false !== strpos( $pattern, '.' ) || false !== strpos( $pattern, '/' );
+			$matched = $is_url
+				? $this->provider_pattern_matches_lc( $lower, strtolower( $pattern ) )
+				: false !== stripos( $content, $pattern );
+			if ( $matched ) {
+				return true;
+			}
+		}
 		return false;
 	}
 
@@ -9434,6 +9856,20 @@ class Frontend {
 	}
 
 	/**
+	 * Whether the visitor explicitly denied one service (`svc.<id>:no`).
+	 *
+	 * Empty under Cache Compatibility Mode and the jurisdiction shell (see
+	 * get_service_consent()), where the same choice is enforced client-side.
+	 *
+	 * @param string $service_id Service id.
+	 * @return bool
+	 */
+	private function is_service_explicitly_denied( $service_id ) {
+		$consent = $this->get_service_consent();
+		return isset( $consent[ $service_id ] ) && 'no' === $consent[ $service_id ];
+	}
+
+	/**
 	 * Parse per-service consent entries from the consent cookie.
 	 *
 	 * Service consent keys use the format "svc.service-id:yes|no".
@@ -13048,8 +13484,7 @@ class Frontend {
 		// Match the output-buffer exemption for Advanced Consent Mode (same
 		// emitted-default condition, see gcm_advanced_exemption_active()), but
 		// an explicit service denial still wins over a cookieless bootstrap.
-		if ( true !== $svc_blocked && $this->gcm_advanced_exemption_active()
-			&& $this->is_gcm_managed_script( $attrs, $content ) ) {
+		if ( true !== $svc_blocked && $this->is_advanced_consent_exempt( $attrs, $content ) ) {
 			return false;
 		}
 		return $should_block ? $matched_category : false;

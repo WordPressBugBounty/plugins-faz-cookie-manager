@@ -518,7 +518,8 @@
     // images vanished on every Divi product page. `served` is filled by the
     // DOM backstop, which sees each parser insertion before the next parser-
     // run script, so the record is in place before any script can move it.
-    // Scripts are never recorded — see observed().
+    // Unchanged clones inherit the same record — see cloneNode below. Scripts
+    // are never recorded — see observed().
     //
     // The exemption is for the URL the server judged, not for the element:
     // the record keeps the element's URL attributes as the parser left them,
@@ -570,7 +571,7 @@
         // fetching resource without changing its URL. The server leaves a
         // canonical link alone; changing its rel to stylesheet while detached
         // must therefore require a new verdict before it can be reinserted.
-        var mode = tagKey(el) === 'LINK' ? 'rel' : tagKey(el) === 'INPUT' ? 'type' : '';
+        var mode = tagKey(el) === 'LINK' ? 'rel' : tagKey(el) === 'INPUT' || tagKey(el) === 'SCRIPT' ? 'type' : '';
         if (mode) out.push(['mode', mode, attr(el, mode)]);
         // Attribute values can contain newlines. Joining with that delimiter
         // made one background="/empty\nsrc=https://tracker/..." compare equal
@@ -702,6 +703,52 @@
     // Resource elements the parser inserted, each with its URLs as inserted —
     // see unjudged().
     var served = sunk && typeof w.WeakMap === 'function' ? new w.WeakMap() : null;
+    // The same for parser scripts, read only by the copy routes below. A script
+    // itself never gets a verdict in `served`: see the MutationObserver.
+    var servedScripts = served ? new w.WeakMap() : null;
+    // Divi's et_duplicate_menu clones the server menu (including Polylang's
+    // flag images), appends it, then queries the destination synchronously.
+    // A clone has no WeakMap entry of its own, so holding it left that query
+    // empty. Carry over only an existing parser verdict for the same resource
+    // and URL signature. Never grant a new verdict from the current URLs:
+    // detached Attr edits or a changed <base> may have redirected them since
+    // the parser's verdict. unjudged() checks the signature again on insertion.
+    // A copied script (server-parked, or one the server let through) is the same
+    // judged script while its type and URL stay the same. Flipping a parked copy
+    // changes the signature and the insertion is held.
+    function carryVerdicts(source, copies) {
+        if (source.length !== copies.length) return;
+        source.forEach(function (el, i) {
+            var copy = copies[i], signature = tagKey(el) === 'SCRIPT' ? servedScripts.get(el) : served.get(el);
+            if (signature !== undefined && tagKey(el) === tagKey(copy) && el.namespaceURI === copy.namespaceURI
+                && signature === urls(copy)) served.set(copy, signature);
+        });
+    }
+    function copyRoute(deepAt, sourceAt) {
+        return function (original) {
+            return function () {
+                var clone = original.apply(this, arguments);
+                if (!served) return clone;
+                var from = sourceAt === undefined ? this : arguments[sourceAt], deep = !!arguments[deepAt];
+                // A shallow copy omits descendants, so compare only its root.
+                carryVerdicts(resources(from).filter(function (el) { return deep || el === from; }), resources(clone));
+                return clone;
+            };
+        };
+    }
+    replace(Node.prototype, 'cloneNode', copyRoute(0));
+    if (d.importNode) replace(Document.prototype, 'importNode', copyRoute(1, 0));
+    if (w.Range && w.Range.prototype.cloneContents) {
+        replace(w.Range.prototype, 'cloneContents', function (original) {
+            return function () {
+                var copy = original.apply(this, arguments);
+                if (!served) return copy;
+                var range = this;
+                carryVerdicts(resources(range.commonAncestorContainer).filter(function (el) { return range.intersectsNode(el); }), resources(copy));
+                return copy;
+            };
+        });
+    }
     // Sheets a wrapper has already delivered, judged, on the safety release.
     // The backstop stays armed on that path and must not judge them again —
     // which is only sound because the delivery question (judgeCss) reads the
@@ -989,8 +1036,8 @@
         // Swallowed — with one acceptable exception, asked of the parser the
         // same way. An open <script> element swallows the page's bytes as
         // script TEXT, which fetches nothing, and a later write is judged on
-        // its own; write('<script src=x>') + write('</script>') is an ordinary
-        // pair and must not cost the exemption.
+        // its own; writing an opening script tag and then its closing tag is
+        // an ordinary pair and must not cost the exemption.
         var scripts = probe.querySelectorAll('script');
         var tail = scripts.length ? scripts[scripts.length - 1] : null;
         if (tail && String(tail.textContent).indexOf('faz-probe-open') !== -1) return;
@@ -2355,22 +2402,63 @@
                         sheet.replace.apply(sheet, args).then(resolve, reject);
                     });
                 });
-                defer(function (policy) { if (allowedCss(policy, css)) sheet[name].apply(sheet, args); });
+                if (name !== 'insertRule') {
+                    defer(function (policy) { if (allowedCss(policy, css)) sheet[name].apply(sheet, args); });
+                    // addRule answers -1 by specification, whatever happened.
+                    return name === 'addRule' ? -1 : undefined;
+                }
                 // insertRule must answer synchronously with an index, and the
-                // rule it would describe does not exist yet. Report the index the
-                // caller asked for, clamped into the sheet as the spec requires,
-                // which is also the index the rule lands on if it is replayed.
-                // A caller that immediately deleteRule()s that index operates on
-                // a sheet one rule short; there is no synchronous answer that
-                // avoids it, and the alternative — fetching before consent to
-                // keep an index honest — is not a trade worth making. addRule
-                // answers -1 by specification, whatever happened.
-                if (name === 'addRule') return -1;
-                if (name !== 'insertRule') return undefined;
+                // caller's next insertRule usually names the index after it:
+                // libraries that build a sheet rule by rule (FullCalendar, #391)
+                // insert rule i at index i. Holding the rule without filling its
+                // slot left the sheet one rule short, so the next native
+                // insertRule was handed an index past the end and threw
+                // IndexSizeError, aborting the library. The slot is held by an
+                // @media query that can never match — valid CSS that fetches
+                // nothing, the same placeholder the runtime's own gate uses —
+                // and a replay swaps the real rule into the placeholder's
+                // CURRENT position, wherever later inserts and deletes moved
+                // it. A caller that deleted the placeholder deleted the rule.
+                // An @import may only follow other @imports, so it is held by
+                // an @import of its own: an empty data: sheet for a media query
+                // that never matches, which loads nothing from the network.
+                var holder = /^\s*@import\b/i.test(String(css))
+                    ? '@import url("data:text/css,") not all;'
+                    : '@media not all{}';
                 var at = Number(args[1]);
                 if (!isFinite(at) || at < 0) at = 0;
                 var length = (sheet.cssRules && sheet.cssRules.length) || 0;
-                return at > length ? length : at;
+                if (at > length) at = length;
+                var slot = null;
+                try {
+                    original.call(sheet, holder, at);
+                    slot = sheet.cssRules[at] || null;
+                } catch (error) { slot = null; }
+                defer(function (policy) {
+                    if (!allowedCss(policy, css)) return;
+                    var rules = sheet.cssRules || [];
+                    if (!slot) {
+                        // No placeholder could be placed (a hierarchy constraint
+                        // of the sheet): the rule goes where the caller asked,
+                        // brought inside the sheet as it stands now, because the
+                        // sheet is one rule shorter than the caller believed and
+                        // an index past the end would lose the rule to an
+                        // IndexSizeError.
+                        var to = at > rules.length ? rules.length : at;
+                        return sheet[name].call(sheet, args[0], to);
+                    }
+                    for (var i = 0; i < rules.length; i++) {
+                        if (rules[i] !== slot) continue;
+                        sheet.deleteRule(i);
+                        try { return sheet[name].call(sheet, args[0], i); }
+                        catch (error) {
+                            // Keep every later index where the caller expects it.
+                            try { original.call(sheet, holder, i); } catch (_e) { /* nothing left to hold */ }
+                            throw error;
+                        }
+                    }
+                });
+                return at;
             };
         });
     }); });
@@ -3023,7 +3111,10 @@
                         // back and moves it would run it with no verdict. A
                         // moved image, frame or media element fetches nothing
                         // its current attributes did not already fetch.
-                        if (served) resources(node).forEach(function (el) { if (tagKey(el) !== 'SCRIPT' && !served.has(el)) served.set(el, urls(el)); });
+                        if (served) resources(node).forEach(function (el) {
+                            var judged = tagKey(el) === 'SCRIPT' ? servedScripts : served;
+                            if (!judged.has(el)) judged.set(el, urls(el));
+                        });
                         continue;
                     }
                     resources(node).forEach(guard);

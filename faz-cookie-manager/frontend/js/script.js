@@ -10,7 +10,7 @@ if ( typeof window._fazConfig === 'undefined' && typeof window._fazCfg !== 'unde
 // Declared up here, ahead of everything that can stand the runtime down,
 // because the version-skew check below must run on exactly the page views
 // where the runtime never starts. See the longer note above `_fazRef._diag`.
-const _FAZ_BUILD = '1.37.0+static-config-recovery-and-proxy-hosts';
+const _FAZ_BUILD = '1.38.0+static-config-recovery-and-proxy-hosts';
 // Version skew between this bundle and the PHP side that printed _fazConfig.
 // `_version` is FAZ_VERSION from the main plugin file (it is also the `?ver=`
 // of this script's own URL), and the numeric prefix of _FAZ_BUILD is the
@@ -1176,13 +1176,21 @@ var _revisitFazConsent = function () {
     var activeLaw = (typeof _fazGetLaw === "function") ? _fazGetLaw() : "";
     var actionRecorded = _fazRef && _fazRef._fazGetFromStore && _fazRef._fazGetFromStore("action");
     var hasOptoutPopup = !!document.querySelector('[data-faz-tag="optout-popup"]');
+    var openedBanner = false;
     if (activeLaw === "ccpa" && actionRecorded && hasOptoutPopup) {
         _fazSetPreferenceAction("donotsell-button");
     } else {
         _fazShowBanner();
+        openedBanner = true;
     }
     _fazToggleRevisit();
     _fazUpdateVendorCheckboxStates();
+    // The widget that was just activated is now hidden, and a focused element
+    // that disappears drops focus on <body>: a keyboard user was left behind
+    // the dialog they had opened (wp.org "accessibility-97"). Move focus into
+    // the banner, as for any dialog that opens. The opt-out popup path above
+    // already does this through _fazShowPreferenceCenter().
+    if (openedBanner) _fazFocusFirstControl(_fazGetBanner());
 };
 /**
  * Search an element by it's data-faz-tag attribute
@@ -1374,12 +1382,16 @@ _fazRef._fazRandomString = function (length, allChars = true) {
  * Remove banner if necessary.
  */
 function _fazRemoveBanner() {
+    // Read before hiding: once the container is display:none the focused
+    // button no longer says where the visitor was.
+    const focusWasInConsentUi = _fazConsentUiHasFocus();
     _fazHideBanner();
     _fazRemoveCookieWall();
     if (_fazStore._bannerConfig.config.revisitConsent.status === true ||
         _fazStore._bannerConfig.config.revisitConsent.verifiedAlternative === true) {
         _fazShowRevisit();
     }
+    _fazFocusRevisitIfFocusLost(focusWasInConsentUi);
 }
 
 /**
@@ -1967,7 +1979,7 @@ function _fazAddPositionClass() {
     revisitConsent.classList.add(revisitPosition);
 
     const revisitBtn = revisitConsent.querySelector('.faz-btn-revisit');
-    const revisitImg = revisitConsent.querySelector('.faz-btn-revisit img[src*="revisit"]');
+    const revisitImg = revisitConsent.querySelector('.faz-btn-revisit img[src*="revisit"]:not(.faz-revisit-custom-image)');
     if (revisitImg) {
         const svgMarkup = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" fill="currentColor" aria-hidden="true">'
             + '<circle cx="23.5" cy="11.5" r="2.6"/><circle cx="27" cy="25" r="2.6"/>'
@@ -3023,6 +3035,7 @@ function _fazGetPreferenceCenter() {
     return element && element.closest('.faz-modal') || false;
 }
 function _fazHidePreferenceCenter() {
+    const focusWasInConsentUi = _fazConsentUiHasFocus();
     // Reset the opt-out success UI (timers + visibility) on every close so a
     // re-opened popup never shows a stale "honored" message or a dead countdown.
     _fazResetOptoutSuccessMessage();
@@ -3063,6 +3076,11 @@ function _fazHidePreferenceCenter() {
     // (the revisit widget or the [faz_cookie_settings] shortcode) falls back to
     // the law default instead of inheriting the previous trigger's panel.
     _fazStore._preferenceOriginTag = false;
+    // The opener may be gone: a returning visitor who opened the panel from
+    // the reopened banner closes it onto a banner that stays hidden, so the
+    // Customise button can no longer take focus. Hand it to the revisit
+    // widget, the control that reopens everything, instead of <body>.
+    _fazFocusRevisitIfFocusLost(focusWasInConsentUi, isPushdown ? null : element);
 }
 // Which preference panel to show: the opt-out popup when the visitor reached it
 // via the Do-Not-Sell control, the GDPR detail panel via the settings control,
@@ -3231,6 +3249,101 @@ function _fazShowRevisit() {
     if (revisit.classList.contains('faz-revisit-hide')) revisit.classList.remove('faz-revisit-hide');
 }
 
+/**
+ * The revisit widget's control, only while it is actually on screen.
+ *
+ * @returns {HTMLElement|false}
+ */
+function _fazGetRevisitButton() {
+    const revisit = _fazGetRevisit();
+    if (!revisit || revisit.classList.contains('faz-revisit-hide')) return false;
+    const control = revisit.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])');
+    return control && _fazIsRendered(control) ? control : false;
+}
+
+/**
+ * True when the element is on screen for a keyboard user: connected, with a
+ * layout box, and not visibility:hidden (the closed modal keeps its box and
+ * hides with visibility, so a box alone is not enough).
+ */
+function _fazIsRendered(element) {
+    if (!element || !element.isConnected || !element.getClientRects) return false;
+    if (typeof element.checkVisibility === 'function') {
+        return element.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true });
+    }
+    if (element.getClientRects().length === 0) return false;
+    return window.getComputedStyle(element).visibility !== 'hidden';
+}
+
+/**
+ * Whether keyboard focus is currently inside a consent surface: the banner,
+ * the pushdown panel it contains, or the preference/opt-out modal.
+ *
+ * @returns {boolean}
+ */
+function _fazConsentUiHasFocus() {
+    const active = document.activeElement;
+    if (!active || active === document.body || active === document.documentElement || !active.closest) return false;
+    return !!active.closest('.faz-consent-container, .faz-modal');
+}
+
+/**
+ * Focus is lost when it sits on <body> or on an element that no longer has a
+ * layout box — the button the visitor pressed inside a surface just hidden.
+ *
+ * @returns {boolean}
+ */
+function _fazFocusIsLost() {
+    const active = document.activeElement;
+    if (!active || active === document.body || active === document.documentElement) return true;
+    return !_fazIsRendered(active);
+}
+
+/**
+ * After a consent surface closes, give focus to the revisit widget when it
+ * would otherwise be lost.
+ *
+ * Without this a keyboard user who decided in the banner was left on <body>
+ * with the browser's sequential-focus starting point on the hidden button,
+ * which sits AFTER the widget in the DOM: the next Tab went into the page and
+ * the widget was reachable only by tabbing through the whole document — the
+ * "Tab skips the cookie icon" report (wp.org "accessibility-97"). Only acts
+ * when focus was inside the consent UI, so it never moves focus on page load.
+ *
+ * @param {boolean} focusWasInConsentUi Read before the surface was hidden.
+ * @param {HTMLElement|null} [closedSurface] The modal/sidebar just closed.
+ */
+function _fazFocusRevisitIfFocusLost(focusWasInConsentUi, closedSurface) {
+    if (!focusWasInConsentUi) return;
+    // A sidebar slides out over 0.4s and stays visible meanwhile, so a control
+    // inside the surface that was just closed counts as lost too.
+    const leftInClosedSurface = !!(closedSurface && closedSurface.contains(document.activeElement));
+    if (!leftInClosedSurface && !_fazFocusIsLost()) return;
+    const control = _fazGetRevisitButton();
+    if (control) control.focus();
+}
+
+/**
+ * Focus the first visible, enabled control inside `root`, or `root` itself
+ * (made programmatically focusable) when it has none.
+ *
+ * @param {HTMLElement|false} root
+ */
+function _fazFocusFirstControl(root) {
+    if (!root) return;
+    const candidates = root.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+    );
+    for (let i = 0; i < candidates.length; i++) {
+        if (candidates[i] !== root && _fazIsRendered(candidates[i])) {
+            candidates[i].focus();
+            return;
+        }
+    }
+    if (!root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
+    root.focus();
+}
+
 /** Check the actual visitor page, including theme CSS and disabled ancestors. */
 function _fazHasUsableWithdrawalControl() {
     return Array.from(document.querySelectorAll('[data-faz-open-preferences]')).some(function (control) {
@@ -3344,6 +3457,70 @@ function _fazLoopFocus() {
     );
     _fazAttachFocusLoop(firstElementPopup, lastElementPopup, true);
     _fazAttachFocusLoop(lastElementPopup, firstElementPopup);
+    // The edge handlers above are bound to the first/last control in SOURCE
+    // order when the surface opens. When that control is one the layout does
+    // not display, its handler never runs and Tab walks out of the dialog
+    // into the page: that is the expanded pushdown panel, whose last control
+    // in source order is a button the layout hides (covered by
+    // a11y-keyboard-revisit.spec.ts). A surface-level handler re-reads the
+    // controls that are actually rendered at the moment Tab is pressed; it
+    // defers to an edge handler that already handled the key. On the modal
+    // (popup/sidebar) the edge controls are displayed with the default
+    // templates, so there the trap is only a safety net.
+    _fazAttachSurfaceTrap(_fazGetBanner());
+    _fazAttachSurfaceTrap(document.querySelector('.faz-modal'));
+}
+
+/**
+ * Bind the rendered-controls focus trap once per surface element.
+ *
+ * @param {HTMLElement|false|null} surface The banner container or the modal.
+ */
+function _fazAttachSurfaceTrap(surface) {
+    if (!surface || surface.__fazSurfaceTrap) return;
+    surface.__fazSurfaceTrap = true;
+    surface.addEventListener('keydown', _fazTrapSurfaceTab);
+}
+
+/**
+ * The part of `surface` that must hold focus right now, or null when the
+ * surface is closed: the open preference panel inside the modal, the
+ * expanded pushdown panel while focus is in it, or else the whole banner.
+ *
+ * @param {HTMLElement} surface
+ * @returns {HTMLElement|null}
+ */
+function _fazOpenTrapRoot(surface) {
+    if (surface.classList.contains('faz-modal')) {
+        if (!surface.classList.contains('faz-modal-open')) return null;
+        return surface.querySelector('[data-faz-tag="' + _fazActivePreferenceTag() + '"]') || surface;
+    }
+    if (surface.classList.contains('faz-hide')) return null;
+    // Inside an expanded pushdown panel the panel cycles on its own, as its
+    // edge handlers do; from the notice the whole banner is the cycle.
+    const panel = surface.classList.contains('faz-consent-bar-expand') && document.activeElement
+        ? document.activeElement.closest('[data-faz-tag="detail"]')
+        : null;
+    return panel && surface.contains(panel) ? panel : surface;
+}
+
+function _fazTrapSurfaceTab(event) {
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    const root = _fazOpenTrapRoot(event.currentTarget);
+    if (!root) return;
+    const controls = Array.from(root.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([disabled]):not([tabindex="-1"])'
+    )).filter(_fazIsRendered);
+    if (!controls.length) return;
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    const active = document.activeElement;
+    const atEdge = event.shiftKey
+        ? (active === first || active === root || !root.contains(active))
+        : (active === last || !root.contains(active));
+    if (!atEdge) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
 }
 // Tracks the currently-attached focus-loop handler per (element, isReverse)
 // pair so repeated _fazLoopFocus() calls (legitimate dynamic re-init OR
@@ -3373,6 +3550,13 @@ function _fazAttachFocusLoop(element, targetElement, isReverse = false) {
                 (!isReverse && event.shiftKey)
             )
                 return;
+            // An expanded pushdown panel sits in the banner AFTER the notice,
+            // so the notice's own wrap (last button → first button) would
+            // make the panel unreachable by Tab. While it is expanded, let
+            // Tab leave the notice's last control into the panel; the panel
+            // keeps its own wrap, and _fazTrapSurfaceTab holds the banner.
+            if (element.closest && element.closest('.faz-consent-bar-expand') &&
+                !element.closest('[data-faz-tag="detail"]')) return;
             event.preventDefault();
             targetElement.focus();
         };
@@ -3717,9 +3901,19 @@ function _fazFocusIntoElement(element) {
     var root = element.classList && element.classList.contains('faz-preference-center')
         ? element
         : (element.querySelector('.faz-preference-center') || element);
-    var focusTarget = root.querySelector(
+    var candidates = root.querySelectorAll(
         'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
     );
+    // The first control in source order can be one the layout hides (the
+    // pushdown panel keeps a close button it does not display), and focus()
+    // on it is a silent no-op that leaves focus on the opener. Prefer the
+    // first control that is actually rendered; keep the first match as the
+    // fallback for a panel still mid-transition, which the retries below cover.
+    var focusTarget = null;
+    for (var c = 0; c < candidates.length; c++) {
+        if (_fazIsRendered(candidates[c])) { focusTarget = candidates[c]; break; }
+    }
+    if (!focusTarget) focusTarget = candidates[0] || null;
     if (!focusTarget) {
         if (!root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
         focusTarget = root;
@@ -3736,9 +3930,16 @@ function _fazFocusIntoElement(element) {
     // Every retry first checks that the panel is still in the open state
     // (by re-querying the "currently active preference center" via the same
     // selector the hide path toggles). If closed, the callback is a no-op.
+    // Only reclaim focus that has left the consent UI (a theme script or an
+    // animation pulling it to the page or <body>). Since the first-control
+    // pick prefers a RENDERED control, these retries really do move focus,
+    // so they must not pull it off a control the visitor reached inside the
+    // panel's wrapper but outside the inner .faz-preference-center.
     var retry = function () {
         if (!_fazIsPreferenceCenterOpen(root)) return;
-        if (!root.contains(document.activeElement)) focusTarget.focus();
+        if (root.contains(document.activeElement)) return;
+        if (_fazConsentUiHasFocus() && !_fazFocusIsLost()) return;
+        focusTarget.focus();
     };
 
     tracker.raf = window.requestAnimationFrame(retry);
@@ -8106,11 +8307,12 @@ function _fazShouldBlockResource(category, target, serviceId) {
     }
 
     // Advanced Consent Mode (#165): let Consent-Mode-aware Google tags load
-    // gated by the denied `consent default`. gtm.js is not matched. Placed
-    // AFTER the per-service checks so an explicit svc.<id>:no (a deliberate
-    // rejection of this Google service) still hard-blocks it — the exemption
-    // only covers the pre-consent / category-default state.
-    if (_fazStore._gcmAdvanced && _fazIsGcmManaged(target)) return false;
+    // gated by the denied `consent default`. gtm.js is matched only under the
+    // container opt-in (#385). Placed AFTER the per-service checks so an
+    // explicit svc.<id>:no (a deliberate rejection of this Google service)
+    // still hard-blocks it — the exemption only covers the pre-consent /
+    // category-default state.
+    if (_fazIsAdvancedConsentExempt(target)) return false;
 
     // The server can attach only one category to a tag. That category is
     // not an exemption from other denied categories matching the same resource.
@@ -8304,7 +8506,8 @@ function _fazIsDeferredPlaceholderType(type) {
 /**
  * Advanced Consent Mode (#165): whether a URL is a Consent-Mode-aware Google
  * tag (gtag.js / GA4 / Ads) that may load before consent. gtag-direct only —
- * the GTM container (gtm.js) is intentionally NOT matched, so it stays blocked.
+ * the GTM container (gtm.js) is intentionally NOT matched here; it is
+ * _fazIsGtmContainer()'s, consulted only under the #385 opt-in.
  * These URL patterns are kept in sync with is_gcm_managed_script() in
  * frontend/class-frontend.php; the PHP side additionally matches server-rendered
  * inline gtag bootstrap calls (gtag('config'/'js'), which have no client-side
@@ -8333,6 +8536,45 @@ function _fazIsGcmManaged(u) {
     return _fazHostMatches(parts.host, 'googleadservices.com')
         || _fazHostMatches(parts.host, 'googlesyndication.com')
         || _fazHostMatches(parts.host, 'doubleclick.net');
+}
+
+/**
+ * Advanced Consent Mode for the Google Tag Manager container (#385): whether a
+ * URL is the container loader, googletagmanager.com (or a subdomain) with the
+ * exact path /gtm.js. Not /ns.html (the noscript frame, which runs without any
+ * Consent Mode default) and not /gtag/js (that is _fazIsGcmManaged()'s). Host
+ * and path are read with _fazUrlParts(), so a look-alike host or the name in a
+ * query string does not count. Kept in sync with is_gtm_container_script() in
+ * frontend/class-frontend.php.
+ *
+ * @param {string} u URL.
+ * @returns {boolean}
+ */
+function _fazIsGtmContainer(u) {
+    if (!u) return false;
+    var parts = _fazUrlParts(String(u).toLowerCase());
+    if (!parts.host) return false;
+    return _fazHostMatches(parts.host, 'googletagmanager.com') && parts.path === '/gtm.js';
+}
+
+/**
+ * Whether Advanced Consent Mode lets a URL load before consent: a gtag-direct
+ * Google tag (_fazIsGcmManaged) whenever Advanced mode is on, and the Tag
+ * Manager container only when the site owner also opted it in
+ * (_gcmAdvancedGtm, #385). The container answer still yields to an explicit
+ * svc.<id>:no for the service its URL belongs to, because the container is
+ * usually injected by an inline snippet that carries no data-faz-service the
+ * callers' own per-service check could read. Mirrors
+ * is_advanced_consent_exempt() in frontend/class-frontend.php.
+ *
+ * @param {string} u URL.
+ * @returns {boolean}
+ */
+function _fazIsAdvancedConsentExempt(u) {
+    if (!_fazStore._gcmAdvanced) return false;
+    if (_fazIsGcmManaged(u)) return true;
+    if (!_fazStore._gcmAdvancedGtm || !_fazIsGtmContainer(u)) return false;
+    return _fazGetServiceConsentForTarget(u) !== "no";
 }
 
 /**
@@ -8441,10 +8683,11 @@ function _fazShouldChangeType(element, src, typeOverride) {
     // Advanced Consent Mode (#165): let Consent-Mode-aware Google tags load
     // before consent (the synchronous denied `consent default` in <head> keeps
     // their pre-consent hits cookieless); mirrors the server-side
-    // is_gcm_managed_script() exemption. gtm.js stays blocked (not matched).
+    // is_advanced_consent_exempt(). gtm.js stays blocked unless the site
+    // owner opted the container in (#385).
     // Placed AFTER the explicit per-service check above so an svc.<id>:no
     // (deliberate rejection of this Google service) still hard-blocks it.
-    if (_fazStore._gcmAdvanced && _fazIsGcmManaged(url)) return false;
+    if (_fazIsAdvancedConsentExempt(url)) return false;
     // Tracker decision (also the exemption gate): block when the element's
     // declared category is to be blocked OR its URL matches a known provider —
     // matching the MutationObserver path. A native ES module / first-party WP
@@ -9698,8 +9941,10 @@ function _fazResetOptoutSuccessMessage() {
 
     if ( buttonWrapper ) buttonWrapper.style.display = "";
     if ( successMessage ) successMessage.classList.add( "faz-hide" );
-    if ( ccpaCheckbox ) ccpaCheckbox.disabled = false;
-    _fazClassRemove( "=optout-option", "faz-disabled", false );
+    // A GPC signal keeps the box locked: re-opening the popup must not hand
+    // back a control the note says cannot be changed.
+    if ( ccpaCheckbox ) ccpaCheckbox.disabled = _fazGpcLocksOptOut();
+    if ( ! _fazGpcLocksOptOut() ) _fazClassRemove( "=optout-option", "faz-disabled", false );
 
     const resetTimerEl =
         ( countdownElement && countdownElement.querySelector( "#fazCountdownTimer" ) ) ||
@@ -9770,11 +10015,34 @@ function _fazHandleOptoutPopupClose() {
     _fazHidePreferenceCenter();
 }
 
+/**
+ * Whether a Global Privacy Control signal is binding on the opt-out popup.
+ *
+ * Not in preview, where the signal is not honoured either (see
+ * _fazAcceptCookies), so the admin still sees the note and a working box.
+ *
+ * @returns {boolean}
+ */
+function _fazGpcLocksOptOut() {
+    return !_fazPreviewEnabled() && _fazGpcActive();
+}
+
 function _fazSetCCPAOptions() {
+    // The GPC note says a signal WAS detected. The template always renders it
+    // and the page may come from a cache, so only the browser knows whether the
+    // signal is there: drop the note when it is not, instead of telling the
+    // visitor something untrue, and keep it wherever the lock below applies.
+    const gpcLocked = _fazGpcLocksOptOut();
+    if (!gpcLocked && !_fazPreviewEnabled()) {
+        document.querySelectorAll('[data-faz-tag="optout-gpc-option"]').forEach(function (note) {
+            note.remove();
+        });
+    }
     var optOption = _fazStore._bannerConfig && _fazStore._bannerConfig.config && _fazStore._bannerConfig.config.optOption;
     if (!optOption) return;
     const toggle = optOption.toggle;
-    _fazClassRemove("=optout-option", "faz-disabled", false);
+    if (gpcLocked) _fazClassAdd("=optout-option", "faz-disabled", false);
+    else _fazClassRemove("=optout-option", "faz-disabled", false);
     const toggleDataCode = _fazStore._shortCodes.find(
         (code) => code.key === "faz_optout_toggle_label"
     );
@@ -9786,13 +10054,17 @@ function _fazSetCCPAOptions() {
         `[faz_optout_option_title]`,
         optOutTitle.content
     );
-    const checked = _fazRef._fazGetFromStore("consent") === "yes";
+    // With GPC the opt-out is already in force (_fazApplyGpcOptOut), but the
+    // signal records it as consent:no, so reading the key alone showed an
+    // unticked box that the visitor could flip to no effect. Show the opt-out
+    // that applies and lock it, as the GPC note promises.
+    const checked = gpcLocked || _fazRef._fazGetFromStore("consent") === "yes";
     _fazSetCheckBoxInfo(
         document.getElementById(`fazCCPAOptOut`),
         formattedLabel,
         {
             checked,
-            disabled: false,
+            disabled: gpcLocked,
             addListeners: true,
         },
         true

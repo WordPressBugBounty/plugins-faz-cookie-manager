@@ -4,7 +4,7 @@ Donate link: https://buymeacoffee.com/fabiodalez
 Tags: cookie, gdpr, ccpa, consent, privacy
 Requires at least: 5.0
 Tested up to: 7.1
-Stable tag: 1.37.0
+Stable tag: 1.38.0
 Requires PHP: 7.4
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -38,7 +38,7 @@ Most cookie consent plugins follow the same pattern: a free version with cripple
 * **Ad-blocker resilience** -- keeps the legally required notice visible when a cosmetic filter list hides elements whose class contains "cookie" or "consent". A single deferred re-assert: no loop, no cookie wall. It protects a mandatory notice; it does not circumvent a privacy tool. Off by default.
 * **Editable "Do Not Sell" opt-out text** -- customise the title, description and toggle label of the CCPA / US State Laws opt-out popup, per language.
 * **E-commerce & payment friendly** -- a per-gateway opt-in (PayPal, Stripe, Square, Braintree, Klarna, Mollie, Amazon Pay) lets payment SDKs load before consent when you enable that gateway, so pre-consent blocking never breaks a payment button. Off by default; a real WooCommerce checkout/cart is exempt automatically.
-* **Cache & object-cache compatible** -- purges and bypasses FlyingPress, LiteSpeed, WP Rocket, W3 Total Cache and more on save, epoch-invalidates Redis / Memcached object caches, and keeps WPML, Polylang, TranslatePress and Weglot banners in the right language behind a full-page cache. Details in the FAQ.
+* **Cache & object-cache compatible** -- purges and bypasses FlyingPress, LiteSpeed, WP Rocket, W3 Total Cache and more on save, epoch-invalidates Redis / Memcached object caches, and keeps WPML, Polylang, TranslatePress, Weglot and qTranslate (original, X, XT and forks) banners in the right language behind a full-page cache. Details in the FAQ.
 * **Microsoft UET/Clarity, revisit widget, accessibility** -- consent integration for Microsoft tags, a floating button so visitors can change their mind, and keyboard/screen-reader support throughout.
 
 = Helps with these frameworks =
@@ -76,6 +76,7 @@ A dedicated **Cookie Policy** admin tab and the `[faz_cookie_policy_complete]` s
 * **Multilingual** -- en, it, fr, de, es, pt-BR, bg, cs; override per render with `lang="it"` or let the browser decide.
 * **Editable per jurisdiction and language** -- replace any section with your own Markdown, placeholders included; leave one empty and it keeps receiving reviewed updates.
 * **Your company data** -- name, address, DPO email, retention period. Never seeded from `admin_email` or `blogname`.
+* **Email obfuscation** -- enabled by default; turn off "Obfuscate public email addresses" in Cookie Policy settings if needed. Privacy contact and privacy officer addresses are encoded as HTML entities, including the legacy cookie policy contact link. Works without JavaScript in Chrome, Firefox and Safari; readable addresses and existing email links are preserved. Deters simple scrapers, not HTML-decoding bots.
 * **Honest by default** -- a localised disclaimer states the templates are a starting point, not legal advice.
 
 The older `[faz_cookie_policy]` and `[faz_cookie_table]` shortcodes and the `faz/cookie-table` block are unchanged.
@@ -195,7 +196,7 @@ Documentation / Privacy:
 
 Used only when you enter one or more Google tag IDs under Google Consent Mode → Google Tag, to load Google's tag in the visitor's browser on your behalf. The plugin loads nothing from Google while that field is empty.
 
-Triggered when: a visitor accepts the consent category the tag belongs to (Analytics for G-/GT- IDs, Marketing for AW-/DC- IDs, the catalogue category of Google Tag Manager for GTM- IDs). With Advanced Consent Mode enabled, the gtag.js tags for G-/GT-/AW-/DC- IDs load on page view before consent in Google's cookieless mode; Tag Manager containers always wait for consent. Nothing is loaded on pages where the consent banner is turned off.
+Triggered when: a visitor accepts the consent category the tag belongs to (Analytics for G-/GT- IDs, Marketing for AW-/DC- IDs, the catalogue category of Google Tag Manager for GTM- IDs). With Advanced Consent Mode enabled, the gtag.js tags for G-/GT-/AW-/DC- IDs load on page view before consent in Google's cookieless mode; Tag Manager containers wait for consent unless you also turn on "Also load the Google Tag Manager container before consent", in which case they load on page view as well, behind the same denied consent default. Nothing is loaded on pages where the consent banner is turned off.
 
 Data sent: by the visitor's browser, directly to Google: the visitor IP address, standard browser request data, the configured tag IDs, and whatever the tag itself collects under the consent state the plugin signals. Your server sends nothing to Google.
 
@@ -266,6 +267,12 @@ It's free and open source (GPL-3.0). There are no premium upgrades, no feature g
 = Is it compatible with Google Consent Mode v2? =
 
 Yes. The plugin sends all 7 consent signals (`ad_storage`, `analytics_storage`, `ad_user_data`, `ad_personalization`, `functionality_storage`, `personalization_storage`, `security_storage`) and supports Google Additional Consent Mode (GACM) for ad technology providers.
+
+In Basic mode (the default) Google's tags are blocked until the visitor consents. Advanced Consent Mode, off by default, lets gtag.js, GA4 and Google Ads load before consent with every signal denied, so they send cookieless pings Google can use for modelling; other trackers stay blocked.
+
+= My Google Ads conversions are set up in Google Tag Manager. Can they send cookieless pings before consent? =
+
+Turn on Advanced Consent Mode and then **Also load the Google Tag Manager container before consent** under Google Consent Mode → Advanced Settings. The container then loads behind the same denied consent default as gtag.js, and the Google tags inside it can send cookieless pings. A container can also run tags that ignore Consent Mode (Meta Pixel, LinkedIn, custom HTML…): the plugin still blocks the trackers it recognises when the container injects them, but it cannot see every tag, so before turning this on set "Require additional consent for tag to fire" in each non-Google tag's Consent Settings in Tag Manager. The container loads for every visitor, including those who reject all categories: that is what the option is for, and their Google tags stay on denied. Only with per-service consent turned on can a visitor keep it blocked, by switching off the Google Tag Manager service. Keep the Tag Manager snippet in a script of its own, because a script that also holds another tracker's code keeps waiting for consent. The noscript iframe is never loaded before consent.
 
 = Does the banner block cookies before consent? =
 
@@ -478,7 +485,7 @@ When jurisdiction enforcement is off, Cache Compatibility Mode can still keep no
 * **FlyingPress** — the plugin purges FlyingPress's cached HTML pages automatically whenever a banner, cookie, category or setting is saved, so a change never keeps serving stale banner markup. Only the rendered HTML is purged (that is all a consent change alters); FlyingPress's site-wide preload crawl is not triggered, matching the purge-only behaviour of the other supported caches. FlyingPress does not honor `DONOTCACHEPAGE`, so the plugin also hooks its documented `flying_press_is_cacheable` filter to skip caching on country-dependent pages, matching the bypass every other supported cache gets. The consent scripts are excluded automatically from minification, "Delay all JavaScript" and "Delay third-party scripts", and the banner selectors are kept by "Remove unused CSS": FlyingPress 4.x receives them through its delay/defer filters, FlyingPress 5 through its in-memory configuration, without changing your saved FlyingPress settings. If any FlyingPress pass still rewrites a FAZ script or the banner stylesheet (for example a "Delay selected scripts" keyword such as gtag or recaptcha that also matches the banner configuration), the plugin restores it before FlyingPress caches the page and writes one note a day to the PHP error log. If you see that note, or the banner appears only after the first click, add `faz-cookie-manager` to the exclusions of both "Delay JavaScript" and "Delay third-party scripts", and remove any "Delay selected scripts" keyword that matches the plugin.
 * **Redis Object Cache / Memcached (persistent object caches)** — the plugin's internal banner/cookie caches are epoch-invalidated on save, which works on external object-cache backends too (fixed: previously a stale copy could survive in Redis and a banner save appeared not to stick).
 * **Cloudflare APO** — honors the `Cache-Control: no-store` header, and the banner REST endpoint backs it with `CDN-Cache-Control: no-store` / `Cloudflare-CDN-Cache-Control: no-store` so country-dependent output is not stored at the edge even where the edge is configured to override browser cache directives. With CF in front, also enable the trust filter: it adds `Vary: CF-IPCountry` to the banner REST endpoint's *non*-country-dependent responses (`public, max-age=300`), so CF keys those short-lived entries per country instead of sharing one entry across countries.
-* **Multilingual plugins under a full-page cache (WPML, Polylang, TranslatePress, Weglot)** — with Cache Compatibility Mode on, the banner still renders in the visitor's language. WPML directory/domain modes, Polylang, TranslatePress and Weglot all encode the language in the URL, so a URL-keyed page cache already stores one entry per language; the plugin resolves the per-URL language for each and stays cache-friendly. Only WPML's "language as a URL parameter" mode falls back to the site default (a query string is not a reliable cache key).
+* **Multilingual plugins under a full-page cache (WPML, Polylang, TranslatePress, Weglot, qTranslate)** — with Cache Compatibility Mode on, the banner still renders in the visitor's language. WPML directory/domain modes, Polylang, TranslatePress, Weglot and the qTranslate pre-path/pre-domain/per-domain modes all encode the language in the URL, so a URL-keyed page cache already stores one entry per language; the plugin resolves the per-URL language for each and stays cache-friendly. Only WPML's "language as a URL parameter" mode and qTranslate's query mode (?lang=) fall back to the site default (a query string is not a reliable cache key). The qTranslate family is detected by its API, so the original qTranslate, mqTranslate, qTranslate Plus, zTranslate, qTranslate-X and qTranslate-XT are all covered.
 
 = Known limitations =
 
@@ -493,6 +500,17 @@ The full changelog (every release back to 1.0.0) lives at:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/blob/main/CHANGELOG.md
 and on the GitHub Releases page:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/releases
+
+= 1.38.0 =
+* Added: Google Consent Mode → Advanced Settings: a new opt-in, off by default, loads the Google Tag Manager container before consent when Advanced Consent Mode is on (#385), so Google tags configured inside Tag Manager send cookieless pings for visitors who have not consented. The container loads for every visitor, unless per-service consent is on and the visitor switches off the Google Tag Manager service, and it never loads early on AMP or on a page without wp_head(). The settings page warns that the site owner becomes responsible for the consent settings of every non-Google tag inside it.
+* Added: qTranslate support (qTranslate-XT, qTranslate-X, qTranslate, mqTranslate, qTranslate Plus and zTranslate): the banner follows the language chosen in qTranslate instead of the browser language. With Cache Compatibility Mode on and qTranslate's query mode (?lang=), cached pages show the default language; the URL modes (/en/ or per domain) are followed.
+* Fixed: Keyboard access: after a choice, focus moves to the cookie icon, which has a visible focus ring; the icon moves focus into the banner it reopens, Customise into the preferences, Tab stays inside the open dialog, and Escape returns focus to the button that opened the preferences. All banner layouts.
+* Added: Banner → Colours: background opacity and text alignment; Save button colours, hover colours for the banner buttons, and a custom image for the revisit widget. All empty by default, so existing banners look the same.
+* Added: Cookie Policy: privacy contact and DPO addresses are obfuscated as HTML character references by default, so scrapers that read the page source do not get them (#383, by roboes). Visitors see and use them as before.
+* Added: Turkish banner, preference centre and category texts (#381, by gven09), and Turkish cookie duration units.
+* Fixed: the opt-out popup no longer says a Global Privacy Control signal was detected when the browser sends none, and with the signal the Do Not Sell checkbox is ticked and locked.
+* Fixed: FullCalendar calendars (for example PowerPack Event Calendar) did not render with FAZ active (#391).
+* Fixed: Divi's mobile menu could be empty with Polylang (#376), the output buffer broke Breakdance's builder JSON responses (#356), and a WordPress notice appeared on every page because of a closing script tag in a comment (#361).
 
 = 1.37.0 =
 * Fixed: With Geo-Targeting on and only a CCPA banner active, visitors who need opt-in consent saw no banner at all (#377): visitors from the EU and the UK, and every visitor on a site that cannot detect the country. They now see your banner as an opt-in banner, with its look and policy links, the default GDPR text and Accept and Reject buttons, and nothing optional runs until they choose. AMP and language swaps show the same banner.
