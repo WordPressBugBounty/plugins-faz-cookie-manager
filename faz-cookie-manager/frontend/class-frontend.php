@@ -6022,10 +6022,10 @@ class Frontend {
 			if ( '' === $pattern || ! array_diff( (array) $service_ids, $allowed ) ) {
 				continue;
 			}
-			$is_url  = false !== strpos( $pattern, '.' ) || false !== strpos( $pattern, '/' );
+			$is_url  = self::is_url_fragment_pattern( $pattern );
 			$matched = $is_url
 				? $this->provider_pattern_matches_lc( $lower, strtolower( $pattern ) )
-				: false !== stripos( $content, $pattern );
+				: self::code_signature_in( $content, $pattern );
 			if ( $matched ) {
 				return true;
 			}
@@ -10051,7 +10051,7 @@ class Frontend {
 				$service_meta[] = array(
 					'pattern'     => $pattern,
 					'lower'       => strtolower( $pattern ),
-					'is_url'      => false !== strpos( $pattern, '.' ) || false !== strpos( $pattern, '/' ),
+					'is_url'      => self::is_url_fragment_pattern( $pattern ),
 					'service_ids' => $service_ids,
 				);
 			}
@@ -10066,7 +10066,7 @@ class Frontend {
 			$matched = ( '' !== $url_lc && $this->provider_pattern_matches_lc( $url_lc, $m['lower'] ) );
 			if ( ! $matched ) {
 				if ( ! $m['is_url'] ) {
-					$matched = false !== stripos( $inline, $m['pattern'] );
+					$matched = self::code_signature_in( $inline, $m['pattern'] );
 				} elseif ( $is_data_uri_payload ) {
 					if ( null === $inline_lc ) {
 						$inline_lc = strtolower( $inline );
@@ -10571,7 +10571,7 @@ class Frontend {
 				$matched = true;
 			} elseif ( ! $m['is_url'] ) {
 				// Code-signature patterns (fbq(, gtag, _ga …) match inline content.
-				if ( false !== stripos( $inline, $m['pattern'] ) ) {
+				if ( self::code_signature_in( $inline, $m['pattern'] ) ) {
 					$matched = true;
 				}
 			} elseif ( $is_data_uri_payload ) {
@@ -10622,12 +10622,92 @@ class Frontend {
 			$meta[]  = array(
 				'pattern'  => $pattern,
 				'lower'    => strtolower( $pattern ),
-				'is_url'   => false !== strpos( $pattern, '.' ) || false !== strpos( $pattern, '/' ),
+				'is_url'   => self::is_url_fragment_pattern( $pattern ),
 				'category' => $category,
 			);
 		}
 		$this->provider_match_meta_cache = $meta;
 		return $meta;
+	}
+
+	/**
+	 * Whether a catalogue pattern is a URL fragment rather than a code signature.
+	 *
+	 * URL fragments (hosts, paths, file names) are matched against a tag's URL
+	 * only. Code signatures are matched against an inline body as well. The old
+	 * test called anything with a dot a URL, so a dotted signature such as
+	 * `hbspt.forms.create(` or `mixpanel.init(` never matched the inline script
+	 * it names (GitHub issue #396): the HubSpot embed call ran before consent,
+	 * failed because its library was held, and was gone when consent arrived.
+	 *
+	 * A pattern with a parenthesis or a space is code, since neither can occur
+	 * in a host or a file name. `({` is the exception: a call whose argument is
+	 * an object literal, such as `dataLayer.push({`, hands data to a container
+	 * and requests nothing, which is how is_gtm_container_script() reads it too.
+	 *
+	 * @param string $pattern Catalogue pattern.
+	 * @return bool
+	 */
+	private static function is_url_fragment_pattern( $pattern ) {
+		$pattern = (string) $pattern;
+		if ( false !== strpos( $pattern, '/' ) ) {
+			return true;
+		}
+		if ( false === strpos( $pattern, '.' ) ) {
+			return false;
+		}
+		if ( false !== strpos( $pattern, '({' ) ) {
+			return true;
+		}
+		return ! preg_match( '/[()\s]/', $pattern );
+	}
+
+	/**
+	 * Whether an inline body contains a code signature.
+	 *
+	 * A signature without a dot keeps the plain case-insensitive substring
+	 * test it has always had. A dotted one names an object and its method, so
+	 * it must start where an identifier starts: Adobe's `s.t()` is a call on
+	 * `s`, not the tail of `charts.t()`. A distinctive owner may follow a dot,
+	 * so `window.mixpanel.init(` and a minified `w.mixpanel.init(` match
+	 * `mixpanel.init(`; an owner of one or two characters may follow only the
+	 * global object, so `this.s.t()` or a minified `e.s.t()` is not Adobe's
+	 * `s.t()`. JavaScript allows whitespace around a member dot, before a
+	 * call's parenthesis and between tokens, so `hbspt . forms.create ({`
+	 * matches `hbspt.forms.create(` and `new  google.maps.` matches
+	 * `new google.maps.`.
+	 *
+	 * @param string $haystack Inline script body.
+	 * @param string $pattern  Code signature.
+	 * @return bool
+	 */
+	private static function code_signature_in( $haystack, $pattern ) {
+		$haystack = (string) $haystack;
+		$pattern  = (string) $pattern;
+		if ( '' === $haystack || '' === $pattern ) {
+			return false;
+		}
+		if ( false === strpos( $pattern, '.' ) || ! preg_match( '/^[A-Za-z0-9_$]/', $pattern ) ) {
+			return false !== stripos( $haystack, $pattern );
+		}
+		// Cheap filter on the identifier the signature starts with.
+		$lead = preg_split( '/[\s(.]/', $pattern, 2 );
+		if ( '' !== $lead[0] && false === stripos( $haystack, $lead[0] ) ) {
+			return false;
+		}
+		$regex = preg_quote( trim( $pattern ), '/' );
+		$regex = preg_replace( '/\s+/', '\\s+', $regex );
+		$regex = preg_replace( '/(?:\\\\s\+)?\\\\\(/', '\\s*\\(', $regex );
+		$regex = str_replace( '\\.', '\\s*\\.\\s*', $regex );
+		// A short owner such as Adobe's `s` or FullStory's `FS` is too common
+		// to accept behind another object, so only the global object may
+		// qualify it. A distinctive owner may sit behind any object, such as a
+		// minified alias of window (`w.mixpanel.init(`): missing it would let
+		// the tracker run before consent.
+		$owner = strlen( $lead[0] ) > 2
+			? '(?<![A-Za-z0-9_$])'
+			: '(?:(?<![A-Za-z0-9_$.])|(?<=\\bwindow\\.)|(?<=\\bself\\.)|(?<=\\bglobalThis\\.)|(?<=\\btop\\.)|(?<=\\bparent\\.))';
+		return 1 === preg_match( '/' . $owner . $regex . '/i', $haystack );
 	}
 
 	/**
@@ -11604,9 +11684,11 @@ class Frontend {
 			// The classic template stretched only Accept to the full width and
 			// left Customise and Reject to share the row after it, so Accept was
 			// both first and wider than Reject. Every button takes its own full
-			// row, as in the other templates.
+			// row, as in the other templates. Box + Pushdown (#392) renders the
+			// classic markup in a box and needs the same.
 			. '#faz-consent.faz-classic-top .faz-notice-btn-wrapper .faz-btn,'
-			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn{width:100%;margin-right:0;margin-left:0;}'
+			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn,'
+			. '#faz-consent.faz-box-pushdown .faz-notice-btn-wrapper .faz-btn{width:100%;margin-right:0;margin-left:0;}'
 			. '}'
 			// Box and popup (at 440px) and banner (at 425px) gave Accept a 16px
 			// top margin as the first button under the description; it now
@@ -11728,10 +11810,13 @@ class Frontend {
 			// centred vertically because the stretched button is no longer the
 			// 40px it was positioned for. Customise is not one of the compared
 			// options, so the extra padding cannot unbalance accept and reject.
+			// Box + Pushdown (#392) renders the same classic markup in a box.
 			. '#faz-consent.faz-classic-top .faz-notice-btn-wrapper .faz-btn-customize,'
-			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn-customize{padding-right:28px;}'
+			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn-customize,'
+			. '#faz-consent.faz-box-pushdown .faz-notice-btn-wrapper .faz-btn-customize{padding-right:28px;}'
 			. '#faz-consent.faz-classic-top .faz-notice-btn-wrapper .faz-btn-customize::after,'
-			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn-customize::after{top:calc(50% - 3px);}'
+			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn-customize::after,'
+			. '#faz-consent.faz-box-pushdown .faz-notice-btn-wrapper .faz-btn-customize::after{top:calc(50% - 3px);}'
 			// The Do-Not-Sell control is a flex child of this same wrapper, last
 			// in the markup. On a single row it would have to share the first
 			// line with the accept/reject pair, and at 360px their 40% bases
@@ -11762,7 +11847,8 @@ class Frontend {
 			// compact values are restored with the same selectors, later.
 			. self::first_notice_button_selector( array( 'box-bottom-left', 'box-bottom-right', 'box-top-left', 'box-top-right', 'popup-center', 'banner-top', 'banner-bottom' ) ) . ','
 			. '#faz-consent.faz-classic-top .faz-notice-btn-wrapper .faz-btn,'
-			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn{width:auto;margin:0;}'
+			. '#faz-consent.faz-classic-bottom .faz-notice-btn-wrapper .faz-btn,'
+			. '#faz-consent.faz-box-pushdown .faz-notice-btn-wrapper .faz-btn{width:auto;margin:0;}'
 			. '}'
 			. '@media (max-width:360px){'
 			// 40% rather than calc(50% - 4px): the exact value lands on the
@@ -13448,7 +13534,7 @@ class Frontend {
 			// rankMath.links object contains youtu.be, facebook.com, etc.).
 			// Handle and id are still checked against all patterns (a handle like
 			// 'google-analytics.js' legitimately identifies an analytics script).
-			$is_url_pattern = false !== strpos( $pattern, '.' ) || false !== strpos( $pattern, '/' );
+			$is_url_pattern = self::is_url_fragment_pattern( $pattern );
 			$matched        = (
 				( '' !== $handle && false !== stripos( $handle, $pattern ) ) ||
 				( '' !== $id && false !== stripos( $id, $pattern ) )
@@ -13458,7 +13544,7 @@ class Frontend {
 					// URL-fragment pattern with no src context — skip to avoid false positives.
 					continue;
 				}
-				$matched = '' !== $body && false !== stripos( $body, $pattern );
+				$matched = '' !== $body && self::code_signature_in( $body, $pattern );
 			}
 			if ( ! $matched ) {
 				continue;

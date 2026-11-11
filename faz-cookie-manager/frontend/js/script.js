@@ -10,7 +10,7 @@ if ( typeof window._fazConfig === 'undefined' && typeof window._fazCfg !== 'unde
 // Declared up here, ahead of everything that can stand the runtime down,
 // because the version-skew check below must run on exactly the page views
 // where the runtime never starts. See the longer note above `_fazRef._diag`.
-const _FAZ_BUILD = '1.38.0+static-config-recovery-and-proxy-hosts';
+const _FAZ_BUILD = '1.39.0+static-config-recovery-and-proxy-hosts';
 // Version skew between this bundle and the PHP side that printed _fazConfig.
 // `_version` is FAZ_VERSION from the main plugin file (it is also the `?ver=`
 // of this script's own URL), and the numeric prefix of _FAZ_BUILD is the
@@ -1292,13 +1292,13 @@ var _fazBannerCssWaitMs = 2000;
  * waits for load or error, with a short fail-open timeout so a stalled CDN
  * can never keep the consent prompt hidden.
  *
- * @param {Function} callback Runs once, when the sheet is usable.
+ * @param {Function} callback Receives the stylesheet link, if present, on load, error or timeout.
  */
 function _fazWhenBannerCssReady(callback) {
     var link = null;
     try { link = document.querySelector('link[data-faz-banner-css]'); } catch (e) { link = null; }
     if (!link) { callback(); return; }
-    if (link.sheet) { link.media = 'all'; callback(); return; }
+    if (link.sheet) { link.media = 'all'; callback(link); return; }
     // Keep the pending sheet non-blocking until load, including after the
     // bounded fail-open callback. A late load must still apply the styles.
     link.media = 'print';
@@ -1317,7 +1317,7 @@ function _fazWhenBannerCssReady(callback) {
         done = true;
         link.removeEventListener('load', finish);
         link.removeEventListener('error', finish);
-        callback();
+        callback(link);
     };
     link.addEventListener('load', finish);
     link.addEventListener('error', finish);
@@ -1330,7 +1330,27 @@ function _fazWhenBannerCssReady(callback) {
 function _fazRemoveStyles() {
     // Reveal only once the banner stylesheet applies, or the first visible
     // frame would be an unstyled banner.
-    _fazWhenBannerCssReady(_fazRevealBanner);
+    _fazWhenBannerCssReady(function (link) {
+        _fazRevealBanner();
+        const enableHover = function () {
+            // Let the browser paint the initial colours before arming hover.
+            // On a timeout, wait for the sheet to apply before starting this.
+            window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(function () {
+                    // Read at fire time: a language swap may have rebuilt
+                    // the banner while the stylesheet was pending.
+                    _fazRenderedNodes.forEach(function (node) {
+                        if (node.nodeType === 1) node.classList.add('faz-hover-ready');
+                    });
+                });
+            });
+        };
+        if (link && link.media !== 'all') {
+            link.addEventListener('load', enableHover, { once: true });
+        } else {
+            enableHover();
+        }
+    });
 }
 
 function _fazRevealBanner() {
@@ -2902,6 +2922,24 @@ function _fazGetPtype() {
     }
     return _fazStore._bannerConfig.settings.preferenceCenterType;
 }
+/**
+ * Whether the preference centre opens inside the banner (pushdown).
+ *
+ * The centred popup never does. A box does only when it was rendered with the
+ * classic template's embedded preference wrapper, which is what box + pushdown
+ * builds (GitHub #392); a box rendered without it, as every box was before,
+ * keeps the popup preference centre.
+ *
+ * @returns {boolean}
+ */
+function _fazIsPushdown() {
+    if (_fazGetPtype() !== 'pushdown') return false;
+    const type = _fazGetType();
+    if (type === 'popup') return false;
+    if (type !== 'box') return true;
+    const banner = _fazGetBanner();
+    return !!(banner && banner.querySelector('.faz-preference-wrapper'));
+}
 function _fazGetBanner() {
     const notice = _fazGetElementByTag('notice');
     const container = notice && notice.closest('.faz-consent-container') || false;
@@ -2961,6 +2999,17 @@ function _fazReRenderVisibleBanner() {
     // _fazRenderBanner() inserts the rebuilt banner at body-top and resets
     // _fazRenderedNodes to the new nodes.
     _fazRenderBanner();
+    // The stylesheet has already applied, so the rebuilt nodes can take the
+    // hover transitions at once: a node inserted with its final colours has no
+    // earlier style to animate from.
+    var hoverReady = oldNodes.some(function (n) {
+        return n && n.nodeType === 1 && n.classList.contains('faz-hover-ready');
+    });
+    if (hoverReady) {
+        _fazRenderedNodes.forEach(function (n) {
+            if (n && n.nodeType === 1) n.classList.add('faz-hover-ready');
+        });
+    }
     _fazShowBanner();
     _fazSetInitialState();
     // New banner is fully in place; drop the previous-language nodes. This whole
@@ -3028,7 +3077,7 @@ function _fazRemoveCookieWall() {
     if (wall) wall.remove();
 }
 function _fazGetPreferenceCenter() {
-    if (_fazGetPtype() === 'pushdown' && ['box', 'popup'].indexOf(_fazGetType()) === -1) {
+    if (_fazIsPushdown()) {
         return _fazGetBanner();
     }
     let element = _fazGetLaw() === 'ccpa' ? _fazGetElementByTag("optout-popup") : _fazGetElementByTag("detail");
@@ -3048,7 +3097,7 @@ function _fazHidePreferenceCenter() {
 
     // ARIA attributes remain always present - only aria-expanded on settings button changes
     // The modal relationship is permanent, only visibility changes
-    const isPushdown = _fazGetPtype() === 'pushdown' && ['box', 'popup'].indexOf(_fazGetType()) === -1;
+    const isPushdown = _fazIsPushdown();
 
     if (!isPushdown) {
         _fazHideOverLay();
@@ -3139,7 +3188,7 @@ function _fazShowPreferenceCenter() {
         element.querySelector('[data-faz-tag="' + _fazActivePreferenceTag() + '"]') ||
         element.querySelector('.faz-preference-center');
     _fazSetPreferenceCenterAccessibility(preferenceCenter);
-    const isPushdown = _fazGetPtype() === 'pushdown' && ['box', 'popup'].indexOf(_fazGetType()) === -1;
+    const isPushdown = _fazIsPushdown();
 
     if (!isPushdown) {
         _fazShowOverLay();
@@ -3187,7 +3236,7 @@ function _fazTogglePreferenceCenter() {
     if (!element) return;
     const isOpen = element.classList.contains(_fazGetPreferenceClass());
     element.classList.toggle(_fazGetPreferenceClass());
-    const isPushdown = _fazGetPtype() === 'pushdown' && ['box', 'popup'].indexOf(_fazGetType()) === -1;
+    const isPushdown = _fazIsPushdown();
     if (isPushdown) {
         const preferenceCenter = element.querySelector('.faz-preference-center');
         _fazSetPreferenceCenterAccessibility(preferenceCenter);
@@ -3225,7 +3274,7 @@ function _fazTogglePreferenceCenter() {
 }
 function _fazGetPreferenceClass() {
     // Pushdown (expand) only works for classic/full-width; box/popup fall back to popup modal
-    if (_fazGetPtype() === 'pushdown' && ['box', 'popup'].indexOf(_fazGetType()) === -1) {
+    if (_fazIsPushdown()) {
         return 'faz-consent-bar-expand';
     }
     return 'faz-modal-open';
@@ -3424,7 +3473,7 @@ function _fazWatchWithdrawalControl() {
 function _fazSetPreferenceAction(tagName = false) {
     _fazStore._preferenceOriginTag = tagName;
     _fazStore._prefTriggerElement = document.activeElement;
-    const isPushdown = _fazGetPtype() === 'pushdown' && ['box', 'popup'].indexOf(_fazGetType()) === -1;
+    const isPushdown = _fazIsPushdown();
     if (isPushdown) {
         _fazTogglePreferenceCenter();
     } else {
@@ -3778,7 +3827,7 @@ function _fazRenderBanner() {
     _fazRenderedNodes = Array.prototype.slice.call(fragment.childNodes);
     document.body.insertBefore(fragment, document.body.firstChild);
     _fazWatchWithdrawalControl();
-    if (_fazGetPtype() === 'pushdown' && ['box', 'popup'].indexOf(_fazGetType()) === -1) _fazToggleAriaExpandStatus("=settings-button", "false");
+    if (_fazIsPushdown()) _fazToggleAriaExpandStatus("=settings-button", "false");
     // Run each decoration helper in isolation: the banner template is already
     // in the DOM at this point, so a single helper throwing (e.g. a fragile
     // selector on a localized category name, or a render edge case) must NOT

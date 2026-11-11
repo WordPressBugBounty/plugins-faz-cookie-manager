@@ -317,7 +317,7 @@ class Banner extends Store {
 	/**
 	 * Apply non-persistent runtime fixes required for a working opt-out UI.
 	 *
-	 * Classic (including the legacy banner+pushdown combination) has no
+	 * Classic (including the banner+pushdown and box+pushdown combinations) has no
 	 * opt-out popup. A CCPA banner, or a GDPR+CCPA banner with Do Not Sell
 	 * enabled, must therefore render with a popup-capable layout. This changes
 	 * only the in-memory Banner object used for frontend output; the editor
@@ -404,7 +404,7 @@ class Banner extends Store {
 				$properties['config']['categoryPreview']['status'] = false;
 			}
 			$changed = true;
-		} elseif ( $shows_do_not_sell && 'banner' === $type && 'pushdown' === $ptype ) {
+		} elseif ( $shows_do_not_sell && ( 'banner' === $type || 'box' === $type ) && 'pushdown' === $ptype ) {
 			$properties['settings']['preferenceCenterType'] = 'popup';
 			if ( isset( $properties['config']['categoryPreview'] ) && is_array( $properties['config']['categoryPreview'] ) ) {
 				$properties['config']['categoryPreview']['status'] = false;
@@ -813,18 +813,13 @@ class Banner extends Store {
 		$result  = array();
 		$excludes = self::get_excludes();
 		foreach ( $defaults as $key => $data ) {
-			$value    = isset( $settings[ $key ] ) ? $settings[ $key ] : $data;
-			$defaults = $data;
+			$value = isset( $settings[ $key ] ) ? $settings[ $key ] : $data;
 			if ( in_array( $key, $excludes, true ) ) {
 				$result[ $key ] = $function( $key, $value );
-				continue;
-			}
-			if ( is_array( $value ) ) {
-				$result[ $key ] = self::sanitize_settings( $function, $value, $defaults );
-			} else {
-				if ( is_string( $key ) ) {
-					$result[ $key ] = $function( $key, $value );
-				}
+			} elseif ( is_array( $data ) ) {
+				$result[ $key ] = self::sanitize_settings( $function, is_array( $value ) ? $value : array(), $data );
+			} elseif ( is_string( $key ) ) {
+				$result[ $key ] = $function( $key, is_scalar( $value ) ? $value : $data );
 			}
 		}
 		return $result;
@@ -925,6 +920,7 @@ class Banner extends Store {
 			case 'background-color':
 			case 'hover-color':
 			case 'hover-background-color':
+			case 'hover-border-color':
 			case 'custom-color':
 			case 'custom-background-color':
 			case 'custom-border-color':
@@ -950,6 +946,17 @@ class Banner extends Store {
 				break;
 			case 'textAlign':
 				$value = faz_sanitize_text_align( $value );
+				break;
+			case 'widgetSize':
+				// Revisit widget side, written into a CSS rule by class-template.php.
+				$value = faz_sanitize_pixel_size( $value, 30, 100 );
+				break;
+			case 'imageSize':
+				// Revisit icon or image side, written into a CSS rule like widgetSize.
+				$value = faz_sanitize_pixel_size( $value, 12, 100 );
+				break;
+			case 'placement':
+				$value = faz_sanitize_logo_placement( $value );
 				break;
 			case 'url':
 				// A link or image address, '#' when unset. It reaches the visitor's
