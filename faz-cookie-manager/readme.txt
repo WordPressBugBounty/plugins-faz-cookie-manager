@@ -3,8 +3,8 @@ Contributors: fabiodalez
 Donate link: https://buymeacoffee.com/fabiodalez
 Tags: cookie, gdpr, ccpa, consent, privacy
 Requires at least: 5.0
-Tested up to: 7.1
-Stable tag: 1.40.0
+Tested up to: 7.2
+Stable tag: 1.41.0
 Requires PHP: 7.4
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -25,7 +25,7 @@ Most cookie consent plugins follow the same pattern: a free version with cripple
 
 * **Cookie scanner** -- scans your site directly from your browser. No external service, no API limits, no waiting.
 * **Finds the cookies a JavaScript scanner cannot see** -- cookies set by PHP before the page renders, including `HttpOnly` ones your browser hides from scripts, are captured from the server response itself: from pages, AJAX, REST calls and sub-resources, then replayed across the URLs the crawl actually visited. Those are exactly the cookies that get set *before consent*, so a declaration built without them is incomplete.
-* **Cookie Policy generator** -- a jurisdiction-aware policy page (GDPR / CCPA / LGPD / POPIA) built from your own company details and the scanner's live cookie inventory, published with `[faz_cookie_policy_complete]`. Ships in en, it, fr, de, es, pt-BR, bg and cs, and every section can be rewritten per jurisdiction and language.
+* **Cookie Policy generator** -- a jurisdiction-aware policy page (GDPR / CCPA / LGPD / POPIA / KVKK) built from your own company details and the scanner's live cookie inventory, published with `[faz_cookie_policy_complete]`. Ships in en, it, fr, de, es, pt-BR, bg, cs, nl, hr and tr, and every section can be rewritten per jurisdiction and language.
 * **Consent logging with CSV export** -- every consent is recorded locally in your database. Export anytime for audits.
 * **Google Consent Mode v2** -- all 7 consent signals sent to Google tags. No premium required.
 * **IAB TCF v2.3** -- full Transparency and Consent Framework API and UI. Operating as a recognised CMP needs your own registered IAB Europe CMP ID; without one the TCF interface stays inactive and no TC string is produced, so invalid signals are never broadcast to vendors.
@@ -52,6 +52,7 @@ This plugin assists consent and privacy workflows. It does not itself create, pr
 * **EDPB Guidelines** -- No scroll-as-consent, no pre-checked categories, equal button prominence options
 * **LGPD** (Brazil General Data Protection Law) -- Consent-based model
 * **POPIA** (South Africa Protection of Personal Information Act) -- Conservative consent-based preset under s.11(1)(a); other s.11(1)(b)-(f) justifications require separate assessment
+* **KVKK** (Türkiye Personal Data Protection Law No. 6698) -- Opt-in preset for non-essential cookies built on the Kurum's Cookie Applications Guide (Temmuz 2025) and Kurul Principle Decision 2026/347: aydınlatma and explicit consent are handled separately, Accept and Reject carry equal weight
 
 = Try it Live =
 
@@ -71,9 +72,9 @@ Core banner functionality runs on your WordPress site. Optional update/download 
 
 A dedicated **Cookie Policy** admin tab and the `[faz_cookie_policy_complete]` shortcode build a policy page from the cookies your site actually sets.
 
-* **Jurisdiction-aware** -- GDPR (EU/EEA/UK), CCPA/CPRA, LGPD or POPIA, each with the legal references and sections that framework requires.
+* **Jurisdiction-aware** -- GDPR (EU/EEA/UK), CCPA/CPRA, LGPD, POPIA or KVKK (Türkiye), each with the legal references and sections that framework requires.
 * **Auto-populated** -- the inventory renders live from the scanner, so a newly discovered cookie appears with its category, duration and description.
-* **Multilingual** -- en, it, fr, de, es, pt-BR, bg, cs; override per render with `lang="it"` or let the browser decide.
+* **Multilingual** -- en, it, fr, de, es, pt-BR, bg, cs, nl, hr, tr; override per render with `lang="it"` or let the browser decide.
 * **Editable per jurisdiction and language** -- replace any section with your own Markdown, placeholders included; leave one empty and it keeps receiving reviewed updates.
 * **Your company data** -- name, address, DPO email, retention period. Never seeded from `admin_email` or `blogname`.
 * **Email obfuscation** -- enabled by default; turn off "Obfuscate public email addresses" in Cookie Policy settings if needed. Privacy contact and privacy officer addresses are encoded as HTML entities, including the legacy cookie policy contact link. Works without JavaScript in Chrome, Firefox and Safari; readable addresses and existing email links are preserved. Deters simple scrapers, not HTML-decoding bots.
@@ -97,12 +98,13 @@ In practice that means two banner rows rather than eight: one EU banner holding 
 
 Used to refresh the built-in cookie definitions snapshot for the optional auto-categorize feature.
 
-Triggered when: you click the definitions update action in the Cookies screen, or once a week after explicitly enabling "Update cookie definitions weekly" in Settings. Automatic updates are off by default; disabling the option cancels scheduled downloads. Failed downloads retain the existing database. The bundled snapshot remains available without enabling network updates.
+Triggered when: you click the definitions update action in the Cookies screen, or once a week after explicitly enabling "Update cookie definitions weekly" in Settings. Automatic updates are off by default; disabling the option cancels scheduled downloads. Each download is checked against an Ed25519 signature published next to the file and is refused if the signature is missing or does not match; a download cannot mark a cookie as necessary unless the bundled snapshot already does. Failed downloads retain the existing database. The bundled snapshot remains available without enabling network updates.
 
 Data sent: your server IP address and standard HTTP request headers.
 
 Service URLs:
 * https://raw.githubusercontent.com/fabiodalez-dev/Open-Cookie-Database/master/open-cookie-database.json
+* https://raw.githubusercontent.com/fabiodalez-dev/Open-Cookie-Database/master/open-cookie-database.json.sig
 
 Terms of Service / Privacy Policy:
 * https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
@@ -140,7 +142,7 @@ Terms of Service / Privacy Policy:
 
 = ipinfo.io (optional live VPN detection and admin preview) =
 
-The live geo-ruleset runtime applies jurisdiction-specific consent defaults and mandatory controls. If an administrator explicitly enables ipinfo.io, the jurisdiction pipeline may use it to classify a visitor as VPN/proxy/Tor and apply the most-protective fallback; the Geo-routing admin preview uses the same detector. Leave this integration disabled to keep visitor geolocation entirely on trusted headers and the local GeoLite2 database.
+The live geo-ruleset runtime applies jurisdiction-specific consent defaults and mandatory controls. If an administrator explicitly enables ipinfo.io, the jurisdiction pipeline may use it to classify a visitor as VPN/proxy/Tor and apply the most-protective fallback; the Geo-routing admin preview uses the same detector. Leave this integration disabled to keep visitor geolocation entirely on trusted headers and the local GeoLite2 database. New lookups are capped at 120 per hour site-wide (the `faz_ipinfo_lookups_per_hour` filter changes the ceiling). When a lookup cannot be made -- the ceiling is reached, or ipinfo.io is unreachable or refuses the key -- a visitor whose location would select an opt-out rule set is served the most-protective fallback instead, and **Geo-routing > Pipeline status** shows the lookups used and when the ceiling was last reached.
 
 Triggered when: an administrator has configured an ipinfo API key, confirmed the transfer terms, and enabled the integration, then either a visitor-facing jurisdiction lookup or an admin preview runs the geo detector. Without that explicit opt-in, ipinfo is never called.
 
@@ -444,7 +446,7 @@ The plugin moves the provider rules into a small content-hashed file, `wp-conten
 6. **IAB TCF v2.3 Global Vendor List** -- Browse the Global Vendor List (downloaded from IAB Europe when you switch TCF on, and refreshed weekly), filter by purpose, and select which vendors your site works with. Full Transparency and Consent Framework v2.3 API and UI, no cloud required. Note: broadcasting valid TC strings to vendors requires your own registered IAB Europe CMP ID; until one is configured the TCF layer stays inactive by design.
 7. **Consent logs** -- Local, tamper-resistant audit trail of every visitor consent: status, categories, hashed IP, URL and timestamp. Filter, search and export to CSV for DPIA / audits.
 8. **Google Consent Mode v2** -- Default vs. granted state for `ad_storage`, `analytics_storage`, `ad_user_data`, `ad_personalization`, `functionality_storage`, `personalization_storage` and `security_storage`. Works with GTM and gtag.
-9. **Languages** -- Manage active languages and the default banner language. Works alongside WPML / Polylang. The admin interface ships translated into Italian, Dutch, German, French, Czech and Croatian; banner and cookie-category text ships in those plus Spanish, Finnish, Hungarian, Polish, Portuguese, Brazilian Portuguese, Russian and Ukrainian.
+9. **Languages** -- Manage active languages and the default banner language. Works alongside WPML / Polylang. The admin interface ships translated into Italian, Dutch, German, French, Czech, Croatian and Turkish; banner and cookie-category text ships in those plus Spanish, Finnish, Hungarian, Polish, Portuguese, Brazilian Portuguese, Russian and Ukrainian.
 10. **Settings** -- Global controls: enable/disable the banner, exclude specific pages, cross-domain consent forwarding, hide from bots, GTM dataLayer events, consent log retention and scanner limits.
 
 == Cache Plugin Compatibility ==
@@ -506,6 +508,18 @@ The full changelog (every release back to 1.0.0) lives at:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/blob/main/CHANGELOG.md
 and on the GitHub Releases page:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/releases
+
+= 1.41.0 =
+* Please check: a brand logo or revisit-widget image hosted on another domain is no longer shown, because loading it would contact a third party before consent. Images of your Media Library still are, also when a CDN serves them. The banner editor tells you; the faz_banner_image_hosts filter can allow another host. With ipinfo.io enabled, a VPN lookup that cannot be made gives the most-protective rules instead of opt-out ones. A generated California cookie policy changes its text, and so its version, on update.
+* Added: KVKK (Türkiye) jurisdiction with setup preset, geo rule set, cookie policy template and a full Turkish admin interface (#413, thanks to gven09).
+* Added: the scanner records localStorage and sessionStorage keys, marks entries that appear only after the page has loaded, reports what a first visit receives before consent, and keeps the date an entry was last reviewed (#418).
+* Added: a Script URL pattern on a declared cookie keeps its script blocked while the visitor has that cookie switched off; the Do Not Sell form works without JavaScript (#412).
+* Security: cookie definitions downloaded from the Open Cookie Database must carry a valid Ed25519 signature, and cannot mark a cookie as necessary unless the bundled copy does (#417).
+* Fixed: the pageview URL repeated the path on translated pages and subdirectory installs, for example /ca/ca/page (#415).
+* Fixed: the California cookie policy said "we do not sell or share" also where the banner is an opt-out notice. The text now follows the banner (#419).
+* Fixed: with Google Consent Mode off, the built-in Google tag loaded without a denied default; on cached pages it ignored a visitor who had switched the service off (#412).
+* Fixed: Accept and Reject have the same width in Box + Pushdown on desktop, and Do Not Sell requests are never refused for frequency (#412).
+* Changed: the admin menu shows a cookie instead of a fork and knife (#414). Tested up to WordPress 7.2.
 
 = 1.40.0 =
 * Security: closes the 20 leads and 50 of the hardening notes of a full security audit of 1.39.0 (#401, #403): the banner and placeholder Accept buttons can no longer be forged from post content, restored style/background/object values must be signed by the server, scripts cannot be planted by users without unfiltered_html, multisite settings and tables stay per site, and the ipinfo, Do-Not-Sell and DSAR limits are tighter (IPv6 counted per /64). On multisite the scanner requires the site host to resolve to public addresses; single sites can opt in with the faz_scanner_require_public_site_ip filter.

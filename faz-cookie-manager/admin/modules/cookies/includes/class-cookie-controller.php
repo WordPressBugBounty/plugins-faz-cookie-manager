@@ -108,8 +108,10 @@ class Cookie_Controller extends Base_Controller {
 	 */
 	public function forget_declared_service_map() {
 		$this->declared_service_map = null;
+		delete_transient( 'faz_declared_services_v3' );
+		// Earlier shapes (v2 had no script patterns); a leftover would only
+		// expire, never be read.
 		delete_transient( 'faz_declared_services_v2' );
-		// The pre-review shape; a leftover would only expire, never be read.
 		delete_transient( 'faz_declared_services_v1' );
 	}
 
@@ -130,6 +132,13 @@ class Cookie_Controller extends Base_Controller {
 	 * toggle), and its key is not taken by a row in another category. Rows
 	 * sharing a key in the same category fold into one service.
 	 *
+	 * Each service also carries `patterns`: the url_pattern of its rows, the
+	 * same string the category blocker already keys on. Without it a visitor
+	 * who kept the category and switched this one cookie off still got the
+	 * script that sets it — the toggle deleted the cookie and nothing else.
+	 * With it the output buffer and the client blocker hold that script on a
+	 * per-service "no", exactly as they do for a catalogue provider.
+	 *
 	 * Pure function of the inventory and the category slugs, never of the
 	 * visitor, so it is safe under Cache Compatibility Mode. One pass over the
 	 * cookies and a plain id→slug query for the categories: no Category_Controller
@@ -141,7 +150,9 @@ class Cookie_Controller extends Base_Controller {
 		if ( null !== $this->declared_service_map ) {
 			return $this->declared_service_map;
 		}
-		$cached = get_transient( 'faz_declared_services_v2' );
+		// v3: services gained `patterns`. A v2 map cached before the upgrade
+		// would answer without them for up to an hour, so it is not read.
+		$cached = get_transient( 'faz_declared_services_v3' );
 		if ( is_array( $cached ) && isset( $cached['services'], $cached['by_cookie'] ) ) {
 			$this->declared_service_map = $cached;
 			return $cached;
@@ -172,7 +183,15 @@ class Cookie_Controller extends Base_Controller {
 			if ( '' === $service_id ) {
 				continue;
 			}
-			$clean_name = sanitize_text_field( $name );
+			$clean_name = 'cookie' === $cookie->get_storage() ? sanitize_text_field( $name ) : faz_sanitize_storage_key( $name );
+			// Same normalisation as Frontend::prepare_frontend_cookies(), so the
+			// string here is the very key the category map blocks under.
+			$pattern = sanitize_text_field( (string) $cookie->get_url_pattern() );
+			// Too broad to name one script (an older row, an import, a direct
+			// write): the toggle then works by name only, as without a pattern.
+			if ( Cookie::is_too_broad_url_pattern( $pattern ) ) {
+				$pattern = '';
+			}
 			if ( isset( $services[ $service_id ] ) ) {
 				if ( $services[ $service_id ]['category'] !== $cat_slug ) {
 					// A clash survives only on rows that have not been saved since it
@@ -186,12 +205,16 @@ class Cookie_Controller extends Base_Controller {
 				if ( ! in_array( $clean_name, $services[ $service_id ]['cookies'], true ) ) {
 					$services[ $service_id ]['cookies'][] = $clean_name;
 				}
+				if ( '' !== $pattern && ! in_array( $pattern, $services[ $service_id ]['patterns'], true ) ) {
+					$services[ $service_id ]['patterns'][] = $pattern;
+				}
 			} else {
 				$services[ $service_id ] = array(
 					'id'       => $service_id,
 					'label'    => $clean_name,
 					'category' => $cat_slug,
 					'cookies'  => array( $clean_name ),
+					'patterns' => '' !== $pattern ? array( $pattern ) : array(),
 				);
 			}
 			$by_cookie[ (int) $cookie->get_id() ] = $service_id;
@@ -201,7 +224,7 @@ class Cookie_Controller extends Base_Controller {
 			'services'  => $services,
 			'by_cookie' => $by_cookie,
 		);
-		set_transient( 'faz_declared_services_v2', $this->declared_service_map, HOUR_IN_SECONDS );
+		set_transient( 'faz_declared_services_v3', $this->declared_service_map, HOUR_IN_SECONDS );
 		return $this->declared_service_map;
 	}
 
@@ -552,6 +575,90 @@ class Cookie_Controller extends Base_Controller {
 	}
 
 	/**
+	 * How many times advance_scan_trigger() starts over when the row changes
+	 * under it, before it leaves the row alone.
+	 */
+	const SCAN_TRIGGER_ATTEMPTS = 3;
+
+	/**
+	 * Record a scan's trigger on an existing row without touching anything else.
+	 *
+	 * update_item() writes every column from the object it is given. An import
+	 * holds the rows it read when it started, so going through it would put back
+	 * the category, texts and review stamp an administrator changed meanwhile.
+	 * This reads the meta column as it is now and writes it back, with only the
+	 * trigger changed, on the condition that it still holds what was read: an
+	 * edit that lands in between makes the write match nothing, and the rule is
+	 * applied again to the new value. No other column but date_modified is
+	 * written. JSON functions would do it in one statement, but the databases
+	 * this plugin supports do not all have them.
+	 *
+	 * The trigger is written only when the row is of the observed kind, and
+	 * never replaces 'load', including a 'load' another import has just written.
+	 *
+	 * @param int    $id      Cookie row id.
+	 * @param string $kind    Observed storage kind (Cookie::STORAGE_KINDS).
+	 * @param string $trigger Observed trigger (Cookie::TRIGGERS).
+	 * @return int|false 1 when written; 0 when there was nothing to write, the
+	 *                   row is gone or it kept changing; false on a database error.
+	 */
+	public function advance_scan_trigger( $id, $kind, $trigger ) {
+		global $wpdb;
+		$id      = absint( $id );
+		$trigger = Cookie::normalize_trigger( $trigger );
+		if ( ! $id || '' === $trigger ) {
+			return 0;
+		}
+		for ( $attempt = 0; $attempt < self::SCAN_TRIGGER_ATTEMPTS; $attempt++ ) {
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT `meta` FROM `{$wpdb->prefix}faz_cookies` WHERE `cookie_id` = %d", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( ! is_object( $row ) ) {
+				// get_row() answers null for a failed query too.
+				return '' === (string) $wpdb->last_error ? 0 : false;
+			}
+			$stored = $row->meta;
+			$meta   = null === $stored || '' === $stored ? array() : json_decode( $stored, true );
+			if ( ! is_array( $meta ) ) {
+				return 0; // Unreadable: rewriting it would drop whatever it holds.
+			}
+			$current = Cookie::normalize_trigger( isset( $meta['trigger'] ) ? $meta['trigger'] : '' );
+			if ( $current === $trigger || 'load' === $current
+				|| Cookie::normalize_storage_kind( isset( $meta['storage'] ) ? $meta['storage'] : '' ) !== $kind ) {
+				return 0;
+			}
+			$meta['trigger'] = $trigger;
+			$updated         = wp_json_encode( $meta );
+			if ( false === $updated ) {
+				return 0;
+			}
+			// NULL equals nothing, itself included. The other comparison is binary:
+			// under the column's collation "= %s" also matches a value that differs
+			// only in case, accents or trailing spaces.
+			if ( null === $stored ) {
+				$written = $wpdb->query( $wpdb->prepare( "UPDATE `{$wpdb->prefix}faz_cookies` SET `meta` = %s, `date_modified` = %s WHERE `cookie_id` = %d AND `meta` IS NULL", $updated, current_time( 'mysql' ), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			} else {
+				$written = $wpdb->query( $wpdb->prepare( "UPDATE `{$wpdb->prefix}faz_cookies` SET `meta` = %s, `date_modified` = %s WHERE `cookie_id` = %d AND CAST(`meta` AS BINARY) = CAST(%s AS BINARY)", $updated, current_time( 'mysql' ), $id, $stored ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			}
+			if ( false === $written ) {
+				return false;
+			}
+			if ( $written > 0 ) {
+				$this->delete_cache();
+				// Held back in bulk mode, as in create_item(): its listeners purge
+				// the page caches of the whole site, and the first scan after an
+				// update records a trigger on every row it sees. The import does
+				// not announce it afterwards either, because the trigger is shown
+				// only in the admin list; the caches behind that list are flushed
+				// at the end of the import.
+				if ( ! self::is_cache_invalidation_suspended() ) {
+					do_action( 'faz_after_update_cookie' );
+				}
+				return 1;
+			}
+		}
+		return 0;
+	}
+
+	/**
 	 * Delete a cookie from the database.
 	 *
 	 * @param object $object Cookie object.
@@ -596,7 +703,8 @@ class Cookie_Controller extends Base_Controller {
 		}
 		$object                = new stdClass();
 		$object->cookie_id     = isset( $item->cookie_id ) ? absint( $item->cookie_id ) : 0;
-		$object->name          = isset( $item->name ) ? sanitize_text_field( $item->name ) : '';
+		$object->name          = isset( $item->name ) ? $item->name : '';
+		$object->name          = 'cookie' === Cookie::storage_kind_of_row( $item ) ? sanitize_text_field( $object->name ) : faz_sanitize_storage_key( $object->name );
 		$object->slug          = isset( $item->slug ) ? sanitize_text_field( $item->slug ) : '';
 		$object->description   = isset( $item->description ) ? $this->prepare_json( $item->description ) : array();
 		$object->duration      = isset( $item->duration ) ? $this->prepare_json( $item->duration ) : array();

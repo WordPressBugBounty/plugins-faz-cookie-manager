@@ -197,6 +197,7 @@ class CLI {
 			if ( \class_exists( '\\FazCookie\\Admin\\Modules\\Cookies\\Includes\\Cookie_Controller' ) ) {
 				\FazCookie\Admin\Modules\Cookies\Includes\Cookie_Controller::get_instance()->forget_declared_service_map();
 			} else {
+				\delete_transient( 'faz_declared_services_v3' );
 				\delete_transient( 'faz_declared_services_v2' );
 				\delete_transient( 'faz_declared_services_v1' );
 			}
@@ -208,8 +209,11 @@ class CLI {
 			\delete_transient( 'faz_server_cookie_category_map_v2' );
 			// The Open Cookie Database memo answers the same question one tier
 			// lower, so it must expire on the same events: a reclassified cookie
-			// or category has to win over a memoized fallback verdict.
+			// or category has to win over a memoized fallback verdict. The key
+			// was versioned when stored copies that were never verified stopped
+			// being used, so verdicts memoized from one cannot outlive it.
 			\delete_transient( 'faz_server_cookie_definition_map' );
+			\delete_transient( 'faz_server_cookie_definition_map_v2' );
 		};
 		foreach ( array(
 			'faz_after_update_cookie',

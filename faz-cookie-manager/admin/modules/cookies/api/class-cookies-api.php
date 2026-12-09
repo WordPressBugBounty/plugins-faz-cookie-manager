@@ -574,9 +574,14 @@ class Cookies_API extends API_Controller {
 					'context'     => array( 'view', 'edit' ),
 				),
 				'url_pattern'    => array(
-					'description' => __( 'URL patterns for blocking purposes', 'faz-cookie-manager' ),
-					'type'        => 'string',
-					'context'     => array( 'view', 'edit' ),
+					'description'       => __( 'URL patterns for blocking purposes', 'faz-cookie-manager' ),
+					'type'              => 'string',
+					'context'           => array( 'view', 'edit' ),
+					// rest_get_endpoint_args_for_schema() copies a custom
+					// callback only from arg_options.
+					'arg_options'       => array(
+						'validate_callback' => array( __CLASS__, 'validate_url_pattern_field' ),
+					),
 				),
 				'transfer'       => array(
 					'description'       => __( 'Third-country (Schrems II) personal-data transfer disclosure for this cookie.', 'faz-cookie-manager' ),
@@ -616,6 +621,33 @@ class Cookies_API extends API_Controller {
 						'sanitize_callback' => array( __CLASS__, 'sanitize_policy_url_field' ),
 					),
 				),
+				'storage'        => array(
+					'description' => __( 'Where the browser keeps this item: cookie, local (localStorage) or session (sessionStorage).', 'faz-cookie-manager' ),
+					'type'        => 'string',
+					'enum'        => array( 'cookie', 'local', 'session' ),
+					'context'     => array( 'view', 'edit' ),
+					'readonly'    => true,
+				),
+				'trigger'        => array(
+					'description' => __( 'When the browser scan first saw this item: load (it was there when the page finished loading) or after_load (it appeared later). Empty when unknown.', 'faz-cookie-manager' ),
+					'type'        => 'string',
+					'context'     => array( 'view', 'edit' ),
+					'readonly'    => true,
+				),
+				'last_reviewed'  => array(
+					'description' => __( 'When an administrator last saved this item from the edit dialog, as GMT. Empty when it was never reviewed.', 'faz-cookie-manager' ),
+					'type'        => 'string',
+					'context'     => array( 'view', 'edit' ),
+					'readonly'    => true,
+				),
+				// Write-only. The cookie dialog sends it; automatic writers (the
+				// scanner, auto-categorise, bulk moves) do not, so the stamp means
+				// a person looked at the row.
+				'reviewed'       => array(
+					'description' => __( 'Set to true to record that an administrator reviewed this item now.', 'faz-cookie-manager' ),
+					'type'        => 'boolean',
+					'context'     => array( 'edit' ),
+				),
 				'opt_in_run_each_load' => array(
 					'description' => __( 'Also run the opt-in script on every page load while the category stays accepted, not only when consent is given.', 'faz-cookie-manager' ),
 					'type'        => 'boolean',
@@ -649,6 +681,25 @@ class Cookies_API extends API_Controller {
 		return $this->add_additional_fields_schema( $schema );
 	}
 	/**
+	 * Update a single cookie, and take it off the necessary-review list.
+	 *
+	 * @param \WP_REST_Request $request Full details about the request.
+	 * @return \WP_Error|\WP_REST_Response
+	 */
+	public function update_item( $request ) {
+		$object = $this->may_be_create( $request, false );
+		if ( is_wp_error( $object ) ) {
+			return $object;
+		}
+		// Only a row that was written counts as looked at.
+		if ( $object instanceof Cookie && ! $object->update_failed() ) {
+			\FazCookie\Includes\Necessary_Review::mark_reviewed( array( $object->get_id() ) );
+		}
+		$data = $this->prepare_item_for_response( $object, $request );
+		return rest_ensure_response( $data );
+	}
+
+	/**
 	 * Bulk update cookies (e.g., change category for multiple cookies at once).
 	 *
 	 * Iterates the item schema dynamically so every editable property is
@@ -674,10 +725,32 @@ class Cookies_API extends API_Controller {
 			if ( isset( $property['readonly'] ) && true === $property['readonly'] ) {
 				continue;
 			}
+			// A bulk move is not a review of each row it touches: the stamp is
+			// for the single-item dialog only.
+			if ( 'reviewed' === $key ) {
+				continue;
+			}
 			$editable_keys[] = $key;
 		}
 
-		$updated = array();
+		// The route takes one `cookies` array, so the per-field arg_options of
+		// the item schema never run here: without this pass a too-broad
+		// url_pattern ("/", "js") was saved through bulk-update although the
+		// single-item routes refuse it and the frontend then ignores it. Every
+		// item is checked before the first save(), so a refused value leaves
+		// the whole batch unwritten instead of half of it.
+		foreach ( $items as $item ) {
+			if ( ! is_array( $item ) || ! array_key_exists( 'url_pattern', $item ) || ! is_scalar( $item['url_pattern'] ) ) {
+				continue;
+			}
+			$valid = self::validate_url_pattern_field( $item['url_pattern'], $request, 'url_pattern' );
+			if ( is_wp_error( $valid ) ) {
+				return $valid;
+			}
+		}
+
+		$updated  = array();
+		$reviewed = array();
 		foreach ( $items as $item ) {
 			$id = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
 			if ( ! $id ) {
@@ -702,6 +775,8 @@ class Cookies_API extends API_Controller {
 				if ( 'opt_in_script' === $key || 'opt_out_script' === $key ) {
 					$sanitised = self::sanitize_script_field( $value, $request, $key );
 					if ( is_wp_error( $sanitised ) ) {
+						// The items before this one are already saved.
+						\FazCookie\Includes\Necessary_Review::mark_reviewed( $reviewed );
 						return $sanitised;
 					}
 					$value = $sanitised;
@@ -714,10 +789,14 @@ class Cookies_API extends API_Controller {
 			}
 
 			$cookie->save();
-			$response  = $this->prepare_item_for_response( $cookie, $request );
-			$updated[] = $this->prepare_response_for_collection( $response );
+			if ( ! $cookie->update_failed() ) {
+				$reviewed[] = $id;
+			}
+			$response   = $this->prepare_item_for_response( $cookie, $request );
+			$updated[]  = $this->prepare_response_for_collection( $response );
 		}
 
+		\FazCookie\Includes\Necessary_Review::mark_reviewed( $reviewed );
 		do_action( 'faz_after_update_cookie' );
 
 		return rest_ensure_response( array(
@@ -954,6 +1033,25 @@ class Cookies_API extends API_Controller {
 	}
 
 	/**
+	 * Identity of a row when a deletion is undone: the catalogue's canonical
+	 * name and domain, and the storage kind. A storage key keeps its case,
+	 * because "Foo" and "foo" are two keys.
+	 *
+	 * @param object|array $row Database row or recycle-bin snapshot.
+	 * @return string '' for a row without a name.
+	 */
+	private static function restore_key( $row ) {
+		$kind = Cookie::storage_kind_of_row( $row );
+		$row  = (array) $row;
+		$name = isset( $row['name'] ) ? (string) $row['name'] : '';
+		$key  = Scanner_Controller::canonical_key( $name, isset( $row['domain'] ) ? (string) $row['domain'] : '' );
+		if ( '' === $key ) {
+			return '';
+		}
+		return $key . '|' . $kind . ( 'cookie' === $kind ? '' : '|' . $name );
+	}
+
+	/**
 	 * Restore the most recent bulk-deleted batch.
 	 *
 	 * @param \WP_REST_Request $request Request.
@@ -1005,10 +1103,7 @@ class Cookies_API extends API_Controller {
 		$current_keys = array();
 		foreach ( (array) Cookie_Controller::get_instance()->get_item_from_db() as $current ) {
 			if ( ! empty( $current->name ) ) {
-				$faz_key = Scanner_Controller::canonical_key(
-					(string) $current->name,
-					isset( $current->domain ) ? (string) $current->domain : ''
-				);
+				$faz_key = self::restore_key( $current );
 				if ( '' !== $faz_key ) {
 					$current_keys[ $faz_key ] = true;
 				}
@@ -1025,7 +1120,12 @@ class Cookies_API extends API_Controller {
 		// public setter it calls. The scripts stay on their setters on purpose,
 		// so the unfiltered_html gate inside them still strips raw JS for a
 		// restorer below that capability.
+		// storage, trigger and last_reviewed are the scan provenance and the
+		// review stamp: REST never reaches their setters (the schema marks them
+		// read-only), but a restore has to give the row back what it had.
+		// The storage kind goes first: set_name() cleans a name by it.
 		$restorable = array(
+			'storage',
 			'name',
 			'slug',
 			'description',
@@ -1039,6 +1139,8 @@ class Cookies_API extends API_Controller {
 			'policy_url',
 			'opt_in_run_each_load',
 			'service_id',
+			'trigger',
+			'last_reviewed',
 			'opt_in_script',
 			'opt_out_script',
 		);
@@ -1051,10 +1153,8 @@ class Cookies_API extends API_Controller {
 			// lookup on the controller, so the current set is read once above
 			// and consulted here — on name+domain, so a same-named cookie on a
 			// DIFFERENT domain is a different cookie and still gets restored.
-			$faz_snapshot_key = Scanner_Controller::canonical_key(
-				(string) $data['name'],
-				isset( $data['domain'] ) ? (string) $data['domain'] : ''
-			);
+			// So is the same key in the other Web Storage area.
+			$faz_snapshot_key = self::restore_key( $data );
 			if ( '' !== $faz_snapshot_key && isset( $current_keys[ $faz_snapshot_key ] ) ) {
 				++$skipped;
 				continue;
@@ -1292,6 +1392,33 @@ class Cookies_API extends API_Controller {
 			);
 		}
 		return (string) $value;
+	}
+
+	/**
+	 * Refuse a script URL pattern too broad to name one script.
+	 *
+	 * @param mixed           $value   Submitted value.
+	 * @param WP_REST_Request $request Request.
+	 * @param string          $param   Parameter name.
+	 * @return true|WP_Error
+	 */
+	public static function validate_url_pattern_field( $value, $request = null, $param = 'url_pattern' ) {
+		$valid = rest_validate_request_arg( $value, $request, $param );
+		if ( true !== $valid ) {
+			return $valid;
+		}
+		// Judged as it will be stored: Cookie::set_url_pattern() runs
+		// sanitize_text_field(), which drops percent-encoded octets, so
+		// "js%20%20" passed a check on the raw value and was saved as "js",
+		// a pattern the frontend then ignores.
+		if ( Cookie::is_too_broad_url_pattern( sanitize_text_field( (string) $value ) ) ) {
+			return new WP_Error(
+				'faz_url_pattern_too_broad',
+				__( 'The script URL pattern is too broad: it would match almost every script on the site. Use a distinctive part of the script\'s URL, such as the provider\'s domain, or leave it empty.', 'faz-cookie-manager' ),
+				array( 'status' => 400 )
+			);
+		}
+		return true;
 	}
 
 	/**

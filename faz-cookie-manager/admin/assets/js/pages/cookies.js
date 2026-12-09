@@ -59,6 +59,9 @@
 		updateRestoreBar();
 		updateVisitorCheckBar();
 		updateSetAsideBar();
+		loadPreconsentReport();
+		var unreviewedToggle = document.getElementById('faz-unreviewed-only');
+		if (unreviewedToggle) { unreviewedToggle.addEventListener('change', renderCookies); }
 		// A capture session opened before this page load (another tab, or a
 		// crawl a reload killed) is invisible without asking the server.
 		refreshActiveScanSession();
@@ -1050,6 +1053,241 @@
 		});
 	}
 
+	/**
+	 * Small labels under a catalogue row's name: what kind of browser storage
+	 * it is (only when it is NOT a cookie), when the scan saw it (only when it
+	 * appeared after the page had loaded), and its review state.
+	 */
+	function appendProvenanceBadges(cell, cookie) {
+		if (cookie.storage === 'local' || cookie.storage === 'session') {
+			var kind = document.createElement('span');
+			kind.className = 'faz-cookie-transfer-badge faz-cookie-storage-badge';
+			kind.textContent = cookie.storage === 'local'
+				? fazI18n('cookies.storageLocal', 'Local storage')
+				: fazI18n('cookies.storageSession', 'Session storage');
+			cell.appendChild(kind);
+		}
+		if (cookie.trigger === 'after_load') {
+			var trig = document.createElement('span');
+			trig.className = 'faz-cookie-transfer-badge faz-cookie-trigger-badge';
+			trig.textContent = fazI18n('cookies.triggerAfterLoad', 'After page load');
+			trig.title = fazI18n('cookies.triggerAfterLoadTitle', 'This was not there when the page finished loading; it appeared afterwards, while the scan simulated a visitor moving the pointer, pressing a key or scrolling. It may depend on that interaction, or only on a delay.');
+			cell.appendChild(trig);
+		}
+		var review = document.createElement('div');
+		review.className = 'faz-cookie-review-state';
+		review.style.fontSize = '11px';
+		review.style.color = 'var(--faz-text-muted, #646970)';
+		review.textContent = cookie.last_reviewed
+			? fazI18n('cookies.reviewedOn', 'Reviewed %s').replace('%s', function () { return formatReviewDate(cookie.last_reviewed); })
+			: fazI18n('cookies.neverReviewed', 'Never reviewed');
+		cell.appendChild(review);
+	}
+
+	// last_reviewed is stored as GMT 'Y-m-d H:i:s'; show the local date, written
+	// the way the admin language writes it rather than the browser's.
+	function formatReviewDate(gmt) {
+		var parsed = new Date(String(gmt).replace(' ', 'T') + 'Z');
+		if (isNaN(parsed.getTime())) { return String(gmt); }
+		try {
+			return parsed.toLocaleDateString((window.FAZ && FAZ.locale) ? FAZ.locale() : undefined);
+		} catch (_e) {
+			return String(gmt).split(' ')[0];
+		}
+	}
+
+	function updateUnreviewedCount() {
+		var label = document.getElementById('faz-unreviewed-count');
+		if (!label) { return; }
+		var count = cookies.filter(function (c) { return !c.last_reviewed; }).length;
+		label.textContent = '(' + count + ')';
+	}
+
+	/* ── Pre-consent report ─────────────────────────────────────────────── */
+
+	var preconsentRunning = false;
+	// Number of the latest request. The read on page open can answer after a
+	// check the administrator started meanwhile: it would put the old report
+	// back, or the idle button while the check is still running.
+	var preconsentRequestId = 0;
+	// Pages of a check a finished scan asked for while another one was running.
+	var preconsentQueued = null;
+
+	function loadPreconsentReport() {
+		if (!document.getElementById('faz-preconsent-bar')) { return; }
+		var requestId = ++preconsentRequestId;
+		FAZ.get('scans/preconsent').then(function (res) {
+			if (requestId !== preconsentRequestId) { return; }
+			renderPreconsentReport(res && res.report ? res.report : null);
+		}).catch(function () {
+			if (requestId !== preconsentRequestId) { return; }
+			renderPreconsentReport(null);
+		});
+	}
+
+	/**
+	 * Run a check, one at a time. While one is running, a second click is
+	 * ignored, but the check that follows a scan waits for its turn (`afterScan`):
+	 * the running one may not cover the pages just scanned. Only the latest scan
+	 * is kept.
+	 */
+	function runPreconsentCheck(urls, afterScan) {
+		var bar = document.getElementById('faz-preconsent-bar');
+		if (!bar) { return; }
+		urls = Array.isArray(urls) ? urls : [];
+		if (preconsentRunning) {
+			if (afterScan) { preconsentQueued = urls; }
+			return;
+		}
+		preconsentRunning = true;
+		++preconsentRequestId;
+		renderPreconsentReport(null, true);
+
+		function finished(report, failed) {
+			preconsentRunning = false;
+			if (preconsentQueued) {
+				var next = preconsentQueued;
+				preconsentQueued = null;
+				runPreconsentCheck(next);
+				return;
+			}
+			renderPreconsentReport(report, false, failed);
+		}
+		FAZ.post('scans/preconsent', { urls: urls }).then(function (res) {
+			finished(res && res.report ? res.report : null, false);
+		}, function () {
+			finished(null, true);
+		});
+	}
+
+	// The report carries category slugs; show the site's own category name.
+	function categoryLabel(slug) {
+		if (!slug) { return fazI18n('cookies.preconsentUnclassified', 'not classified'); }
+		for (var i = 0; i < categories.length; i++) {
+			if (categories[i] && categories[i].slug === slug) {
+				return textVal(categories[i].name) || String(slug);
+			}
+		}
+		return String(slug);
+	}
+
+	function preconsentKindLabel(kind) {
+		if (kind === 'iframe') { return fazI18n('cookies.preconsentIframe', 'Embedded frame'); }
+		if (kind === 'pixel') { return fazI18n('cookies.preconsentPixel', 'Tracking pixel'); }
+		if (kind === 'inline') { return fazI18n('cookies.preconsentInline', 'Inline tracker code'); }
+		return fazI18n('cookies.preconsentScript', 'Script');
+	}
+
+	/**
+	 * Draw the report built with DOM nodes only: every string in it (URLs,
+	 * cookie names) comes from the scanned site and must never become markup.
+	 */
+	function renderPreconsentReport(report, running, failed) {
+		var bar = document.getElementById('faz-preconsent-bar');
+		if (!bar) { return; }
+		bar.textContent = '';
+		bar.style.display = 'block';
+
+		var head = document.createElement('div');
+		head.style.display = 'flex';
+		head.style.flexWrap = 'wrap';
+		head.style.gap = '8px';
+		head.style.alignItems = 'center';
+		var title = document.createElement('strong');
+		title.textContent = fazI18n('cookies.preconsentTitle', 'Before consent');
+		head.appendChild(title);
+		var runBtn = document.createElement('button');
+		runBtn.type = 'button';
+		runBtn.className = 'faz-btn faz-btn-outline faz-btn-sm';
+		runBtn.textContent = running
+			? fazI18n('cookies.preconsentRunning', 'Checking…')
+			: fazI18n('cookies.preconsentRun', 'Check what loads before consent');
+		runBtn.disabled = !!running;
+		runBtn.addEventListener('click', function () { runPreconsentCheck([]); });
+		head.appendChild(runBtn);
+		bar.appendChild(head);
+
+		var note = document.createElement('p');
+		note.style.margin = '6px 0';
+		note.style.fontSize = '12px';
+		if (failed) {
+			note.textContent = fazI18n('cookies.preconsentFailed', 'The check could not be completed.');
+			bar.appendChild(note);
+			return;
+		}
+		if (!report) {
+			note.textContent = running ? '' : fazI18n('cookies.preconsentIntro', 'Fetches your pages the way a first visit arrives — no cookies, blocking on — and lists cookies set and third-party code left running before the visitor chooses.');
+			if (note.textContent) { bar.appendChild(note); }
+			return;
+		}
+
+		var cookieRows = Array.isArray(report.cookies) ? report.cookies : [];
+		var resources = Array.isArray(report.resources) ? report.resources : [];
+		var trackers = resources.filter(function (r) { return r && r.tracker; });
+		var others = resources.filter(function (r) { return r && !r.tracker; });
+		var attempted = Array.isArray(report.pages) ? report.pages.length : 0;
+		// Only the pages that were retrieved were checked. With none, empty
+		// lists mean nothing was seen, not that nothing is there.
+		var pages = Math.max(0, attempted - (parseInt(report.pages_failed, 10) || 0));
+
+		if (!pages) {
+			note.textContent = fazI18n('cookies.preconsentNoneFetched', 'None of the %d page(s) could be fetched completely, so this check cannot say what loads before consent.').replace('%d', function () { return String(attempted); });
+		} else {
+			note.textContent = (!cookieRows.length && !trackers.length)
+				? fazI18n('cookies.preconsentClean', 'On %d page(s), nothing that needs consent was set or left running before the visitor chose.').replace('%d', function () { return String(pages); })
+				: fazI18n('cookies.preconsentFound', 'On %d page(s), these were set or left running before the visitor chose:').replace('%d', function () { return String(pages); });
+		}
+		bar.appendChild(note);
+
+		var list = document.createElement('ul');
+		list.style.margin = '0 0 6px 18px';
+		list.style.fontSize = '12px';
+		cookieRows.forEach(function (c) {
+			var li = document.createElement('li');
+			li.textContent = fazI18n('cookies.preconsentCookie', 'Cookie %1$s (%2$s)')
+				.replace('%1$s', function () { return String(c.name || ''); })
+				.replace('%2$s', function () { return categoryLabel(c.category); });
+			list.appendChild(li);
+		});
+		trackers.forEach(function (r) {
+			var li = document.createElement('li');
+			li.textContent = preconsentKindLabel(r.kind) + ': ' + (r.kind === 'inline' ? String(r.label || '') : String(r.url || ''));
+			list.appendChild(li);
+		});
+		if (list.childNodes.length) { bar.appendChild(list); }
+
+		if (others.length) {
+			var details = document.createElement('details');
+			var summary = document.createElement('summary');
+			summary.style.fontSize = '12px';
+			summary.textContent = fazI18n('cookies.preconsentOthers', '%d other third-party resource(s) load before consent; not a known tracker, but they still reach another server.').replace('%d', function () { return String(others.length); });
+			details.appendChild(summary);
+			var otherList = document.createElement('ul');
+			otherList.style.margin = '0 0 6px 18px';
+			otherList.style.fontSize = '12px';
+			others.forEach(function (r) {
+				var li = document.createElement('li');
+				li.textContent = preconsentKindLabel(r.kind) + ': ' + String(r.url || '');
+				otherList.appendChild(li);
+			});
+			details.appendChild(otherList);
+			bar.appendChild(details);
+		}
+
+		var limits = document.createElement('p');
+		limits.style.margin = '6px 0 0';
+		limits.style.fontSize = '11px';
+		limits.style.color = 'var(--faz-text-muted, #646970)';
+		limits.textContent = fazI18n('cookies.preconsentLimits', 'Server-side, markup and headers only: it cannot see what JavaScript stores after the page loads, what loads after an interaction, or what a geo rule changes for visitors in another country.');
+		if (report.pages_failed) {
+			limits.textContent += ' ' + fazI18n('cookies.preconsentPagesFailed', '%d page(s) could not be fetched.').replace('%d', function () { return String(report.pages_failed); });
+		}
+		if (report.truncated) {
+			limits.textContent += ' ' + fazI18n('cookies.preconsentTruncated', 'Only the first 50 entries of each list are shown.');
+		}
+		bar.appendChild(limits);
+	}
+
 	function renderCookies() {
 		var tbody = document.getElementById('faz-cookies-tbody');
 		tbody.textContent = '';
@@ -1059,6 +1297,8 @@
 		var selectAll = document.getElementById('faz-select-all-cookies');
 		if (selectAll) selectAll.checked = false;
 		updateBulkBar();
+		// Before the empty-view return: a view with no rows has none to review.
+		updateUnreviewedCount();
 
 		if (!cookies.length) {
 			var tr = document.createElement('tr');
@@ -1074,7 +1314,10 @@
 			return;
 		}
 
+		var unreviewedOnly = !!(document.getElementById('faz-unreviewed-only') || {}).checked;
+
 		cookies.forEach(function (cookie) {
+			if (unreviewedOnly && cookie.last_reviewed) { return; }
 			var tr = document.createElement('tr');
 			var staleKey = getStaleKey(cookie);
 			var isStale = !!(staleKey && staleCookieNames[staleKey]);
@@ -1106,6 +1349,7 @@
 				transferBadge.title = fazI18n('cookies.transferBadgeTitle', 'Transfers personal data to a third country (Schrems II)');
 				tdName.appendChild(transferBadge);
 			}
+			appendProvenanceBadges(tdName, cookie);
 			tr.appendChild(tdName);
 
 			var tdDomain = document.createElement('td');
@@ -1172,6 +1416,17 @@
 			tr.appendChild(tdActions);
 			tbody.appendChild(tr);
 		});
+		if (unreviewedOnly && !tbody.childNodes.length) {
+			var doneTr = document.createElement('tr');
+			var doneTd = document.createElement('td');
+			doneTd.colSpan = 6;
+			doneTd.className = 'faz-empty';
+			var doneP = document.createElement('p');
+			doneP.textContent = fazI18n('cookies.allReviewed', 'Every entry in this view has been reviewed.');
+			doneTd.appendChild(doneP);
+			doneTr.appendChild(doneTd);
+			tbody.appendChild(doneTr);
+		}
 		updateStaleBar(visibleStaleCount);
 	}
 
@@ -1206,6 +1461,11 @@
 			// under, so the admin can see it without guessing (#360). Not posted.
 			{ label: fazI18n('cookies.serviceIdLabel', 'Service ID (read-only)'), path: 'service_id', type: 'text', readonly: true, placeholder: fazI18n('cookies.serviceIdPending', 'Assigned from the cookie name when you save'), help: fazI18n('cookies.serviceIdHelp', 'Query this key in window.getFazConsent().services to learn whether the visitor has accepted this cookie.') },
 			{ label: fazI18n('cookies.domainLabel', 'Domain'), path: 'domain', type: 'text' },
+			// The script that sets this cookie. It was reachable only through the
+			// REST API, so a hand-declared cookie's per-service toggle had nothing
+			// to block: switching it off deleted the cookie and left the script
+			// running. Naming the script here is what lets the blocker hold it.
+			{ label: fazI18n('cookies.urlPatternLabel', 'Script URL pattern'), path: 'url_pattern', type: 'text', placeholder: fazI18n('cookies.urlPatternPlaceholder', 'e.g. widget.provider.example/loader.js'), help: fazI18n('cookies.urlPatternHelp', 'Part of the URL of the script (or iframe) that sets this cookie, such as the provider\'s domain: at least four letters or digits, and not only parts every URL shares, such as https, wp-content or jquery. The call that starts an inline script, such as fbq(, works too. Unless the cookie is in Necessary, anything matching it is blocked until the cookie\'s category is accepted and, with per-service consent on, for as long as the visitor keeps this cookie\'s own toggle off. Leave it empty and that toggle only deletes the cookie and holds back the opt-in script below: the script that sets the cookie keeps loading unless your own code checks window.getFazConsent().services first.') },
 			{ label: fazI18n('cookies.durationLabel', 'Duration'), path: 'duration', type: 'text', placeholder: fazI18n('cookies.durationPlaceholder', 'e.g. 1 year') },
 			{ label: fazI18n('cookies.descriptionLabel', 'Description'), path: 'description', type: 'textarea' },
 			{ label: fazI18n('cookies.policyUrlLabel', 'Provider privacy policy URL'), path: 'policy_url', type: 'url', placeholder: fazI18n('cookies.policyUrlPlaceholder', 'https://provider.example/privacy'), help: fazI18n('cookies.policyUrlHelp', 'Shown as a link under the cookie in the banner and in the cookie policy, so visitors can read the provider\'s policy before deciding.') },
@@ -1215,7 +1475,10 @@
 		// the field with "assigned when you save" would promise a key that
 		// getFazConsent().services never answers (#365 review).
 		if (isEdit && !cookie.service_id) {
-			fields = fields.filter(function (f) { return f.path !== 'service_id'; });
+			// The pattern field goes with it: its help text describes a toggle
+			// these rows do not have. A pattern such a row already holds is not
+			// posted, so the server keeps it as it is.
+			fields = fields.filter(function (f) { return f.path !== 'service_id' && f.path !== 'url_pattern'; });
 		}
 
 		// Only expose opt-in/opt-out script fields to users with the
@@ -1457,6 +1720,10 @@
 			if (eachLoadCheckbox) {
 				data.opt_in_run_each_load = !!eachLoadCheckbox.checked;
 			}
+			// Saving from this dialog is what "reviewed" means: the server
+			// stamps last_reviewed only when this flag arrives, and nothing
+			// automatic (scanner, auto-categorise, bulk moves) sends it.
+			data.reviewed = true;
 
 			FAZ.btnLoading(saveBtn, true);
 			var promise = isEdit
@@ -1890,6 +2157,11 @@
 				}
 				finishScan(btn, progressWrap, msg);
 				loadCookies(function () { loadCategories(); });
+				// The crawl itself runs with blocking turned off (it exists to
+				// discover). What a first visit receives WITH blocking on is a
+				// separate, server-side question; ask it on the pages just
+				// scanned. Not awaited: the scan is already saved.
+				runPreconsentCheck(res.metrics && Array.isArray(res.metrics.scannedUrls) ? res.metrics.scannedUrls.slice(0, 10) : [], true);
 			}
 
 			function terminalFailure(err) {
@@ -2080,26 +2352,34 @@
 				// Step 3: Build update queue (serialized to avoid 503 rate limiting).
 				var updateQueue = [];
 				var categorized = 0;
+				var handled = {};
 
 				results.forEach(function (info) {
 					if (!info.found || info.category === 'uncategorized') return;
 					var targetCatId = catMap[info.category];
 					if (!targetCatId) return;
 
-					var cookie = targetCookies.find(function (c) { return c.name === info.name; });
-					if (!cookie) return;
+					// The answer has one entry per row asked about, and a name can
+					// have several rows (both Web Storage areas, two domains).
+					var nameKey = 'n:' + info.name;
+					if (handled[nameKey]) return;
+					handled[nameKey] = true;
 
-					categorized++;
-					var updateData = { category: parseInt(targetCatId, 10) };
-					if (info.description) {
-						var descLang = getCategoryEditorLang();
-						var descObj = (cookie.description && typeof cookie.description === 'object' && !Array.isArray(cookie.description))
-							? Object.assign({}, cookie.description)
-							: {};
-						descObj[descLang] = info.description;
-						updateData.description = descObj;
-					}
-					updateQueue.push({ id: cookie.id || cookie.cookie_id, data: updateData, name: cookie.name });
+					targetCookies.forEach(function (cookie) {
+						if (cookie.name !== info.name) return;
+
+						categorized++;
+						var updateData = { category: parseInt(targetCatId, 10) };
+						if (info.description) {
+							var descLang = getCategoryEditorLang();
+							var descObj = (cookie.description && typeof cookie.description === 'object' && !Array.isArray(cookie.description))
+								? Object.assign({}, cookie.description)
+								: {};
+							descObj[descLang] = info.description;
+							updateData.description = descObj;
+						}
+						updateQueue.push({ id: cookie.id || cookie.cookie_id, data: updateData, name: cookie.name });
+					});
 				});
 
 				if (!updateQueue.length) {
@@ -2141,10 +2421,17 @@
 	}
 
 	// ── Cookie Definitions ──────────────────────────────────
+	// Bumped by every status read and every update, so a status GET that
+	// answers after a later update cannot overwrite the update's result,
+	// e.g. the reason a refresh was refused.
+	var definitionsStatusSeq = 0;
+
 	function loadDefinitionsStatus() {
 		var el = document.getElementById('faz-defs-status');
 		if (!el) return;
+		var seq = ++definitionsStatusSeq;
 		FAZ.get('cookies/definitions').then(function (meta) {
+			if (seq !== definitionsStatusSeq) return;
 			if (!meta || !meta.has_definitions) {
 				el.textContent = fazI18n('cookies.noDefinitions', 'No definitions downloaded yet. Click "Update Definitions" to download.');
 				return;
@@ -2157,6 +2444,7 @@
 			}
 			el.textContent = count + ' cookie definitions loaded' + (updated ? ' - last updated: ' + updated : '');
 		}).catch(function () {
+			if (seq !== definitionsStatusSeq) return;
 			el.textContent = fazI18n('cookies.definitionsLoadFailed', 'Could not load definitions status.');
 		});
 	}
@@ -2165,6 +2453,7 @@
 		var btn = document.getElementById('faz-update-defs-btn');
 		var el = document.getElementById('faz-defs-status');
 		FAZ.btnLoading(btn, true);
+		definitionsStatusSeq++;
 		if (el) el.textContent = fazI18n('cookies.downloadingDefinitions', 'Downloading definitions from GitHub...');
 
 		FAZ.post('cookies/definitions/update').then(function (result) {
@@ -2176,10 +2465,17 @@
 				FAZ.notify(result.message || fazI18n('cookies.definitionsFailed', 'Update failed.'), 'error');
 				if (el) el.textContent = fazI18n('cookies.definitionsFailed', 'Update failed.') + ': ' + (result.message || 'unknown error');
 			}
-		}).catch(function () {
+		}).catch(function (err) {
 			FAZ.btnLoading(btn, false);
-			FAZ.notify(fazI18n('cookies.definitionsFailed', 'Update failed.'), 'error');
-			if (el) el.textContent = fazI18n('cookies.definitionsNetworkFailed', 'Update failed. Check your network connection.');
+			// A refusal from the server (bad signature, HTTP error from GitHub)
+			// arrives here as a WP_Error with its reason; only a request that
+			// never got an answer is a network problem, and wp.apiFetch
+			// reports that one as code 'fetch_error'.
+			var reason = err && err.code && 'fetch_error' !== err.code && err.message ? err.message : '';
+			FAZ.notify(reason || fazI18n('cookies.definitionsFailed', 'Update failed.'), 'error');
+			if (el) el.textContent = reason
+				? fazI18n('cookies.definitionsFailed', 'Update failed.') + ': ' + reason
+				: fazI18n('cookies.definitionsNetworkFailed', 'Update failed. Check your network connection.');
 		});
 	}
 

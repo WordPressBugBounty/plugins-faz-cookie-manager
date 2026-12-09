@@ -27,6 +27,16 @@ class Admin {
 	private const ADMIN_SLUG = 'faz-cookie-manager';
 
 	/**
+	 * Admin menu icon: a cookie with a bite, one flat shape with the chips cut out.
+	 *
+	 * A base64 SVG data URI, because WordPress's svg-painter only recolours that
+	 * form to follow the admin colour scheme and the hover/current states, and
+	 * only when the shape uses plain fills. Dashicons has no cookie glyph; the
+	 * previous dashicons-food showed a fork and knife.
+	 */
+	private const MENU_ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHBhdGggZmlsbD0iYmxhY2siIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTEzLjE2IDEuNTdBOSA5IDAgMSAwIDE4LjQzIDYuODRBMy45IDMuOSAwIDAgMSAxMy4xNiAxLjU3Wk00LjcgNi42YTEuNSAxLjUgMCAxIDAgMyAwYTEuNSAxLjUgMCAxIDAgLTMgMFpNOS45IDkuNGExLjMgMS4zIDAgMSAwIDIuNiAwYTEuMyAxLjMgMCAxIDAgLTIuNiAwWk00LjYgMTIuNGExLjIgMS4yIDAgMSAwIDIuNCAwYTEuMiAxLjIgMCAxIDAgLTIuNCAwWk04LjkgMTQuOGExLjUgMS41IDAgMSAwIDMgMGExLjUgMS41IDAgMSAwIC0zIDBaTTEzLjYgMTIuMmExLjIgMS4yIDAgMSAwIDIuNCAwYTEuMiAxLjIgMCAxIDAgLTIuNCAwWk04LjUgNC42YTAuOSAwLjkgMCAxIDAgMS44IDBhMC45IDAuOSAwIDEgMCAtMS44IDBaIi8+PC9zdmc+';
+
+	/**
 	 * The version of this plugin.
 	 *
 	 * @since    3.0.0
@@ -128,6 +138,7 @@ class Admin {
 		add_action( 'admin_notices', array( $this, 'functional_optout_migration_notice' ) );
 		add_action( 'admin_notices', array( $this, 'sourcebuster_marketing_notice' ) );
 		add_action( 'admin_notices', array( $this, 'incomplete_cookie_policy_notice' ) );
+		add_action( 'admin_notices', array( '\\FazCookie\\Includes\\Necessary_Review', 'render_notice' ) );
 		foreach ( array( 'save_post', 'deleted_post', 'add_option_faz_cookie_policy_data', 'update_option_faz_cookie_policy_data', 'delete_option_faz_cookie_policy_data' ) as $policy_cache_hook ) {
 			add_action( $policy_cache_hook, array( __CLASS__, 'invalidate_incomplete_policy_pages_cache' ), 10, 0 );
 		}
@@ -629,6 +640,9 @@ class Admin {
 						'serviceIdLabel'           => __( 'Service ID (read-only)', 'faz-cookie-manager' ),
 						'serviceIdPending'         => __( 'Assigned from the cookie name when you save', 'faz-cookie-manager' ),
 						'serviceIdHelp'            => __( 'Query this key in window.getFazConsent().services to learn whether the visitor has accepted this cookie.', 'faz-cookie-manager' ),
+						'urlPatternLabel'          => __( 'Script URL pattern', 'faz-cookie-manager' ),
+						'urlPatternPlaceholder'    => __( 'e.g. widget.provider.example/loader.js', 'faz-cookie-manager' ),
+						'urlPatternHelp'           => __( 'Part of the URL of the script (or iframe) that sets this cookie, such as the provider\'s domain: at least four letters or digits, and not only parts every URL shares, such as https, wp-content or jquery. The call that starts an inline script, such as fbq(, works too. Unless the cookie is in Necessary, anything matching it is blocked until the cookie\'s category is accepted and, with per-service consent on, for as long as the visitor keeps this cookie\'s own toggle off. Leave it empty and that toggle only deletes the cookie and holds back the opt-in script below: the script that sets the cookie keeps loading unless your own code checks window.getFazConsent().services first.', 'faz-cookie-manager' ),
 						'policyUrlLabel'           => __( 'Provider privacy policy URL', 'faz-cookie-manager' ),
 						'policyUrlPlaceholder'     => __( 'https://provider.example/privacy', 'faz-cookie-manager' ),
 						'policyUrlHelp'            => __( 'Shown as a link under the cookie in the banner and in the cookie policy, so visitors can read the provider\'s policy before deciding.', 'faz-cookie-manager' ),
@@ -650,6 +664,40 @@ class Admin {
 						/* translators: %s: template name */
 						'allCookiesExist'          => __( 'All cookies from %s already exist', 'faz-cookie-manager' ),
 						'noCookiesFound'           => __( 'No cookies found.', 'faz-cookie-manager' ),
+						// Scan provenance and review state of a catalogue row.
+						'storageLocal'             => __( 'Local storage', 'faz-cookie-manager' ),
+						'storageSession'           => __( 'Session storage', 'faz-cookie-manager' ),
+						'triggerAfterLoad'         => __( 'After page load', 'faz-cookie-manager' ),
+						'triggerAfterLoadTitle'    => __( 'This was not there when the page finished loading; it appeared afterwards, while the scan simulated a visitor moving the pointer, pressing a key or scrolling. It may depend on that interaction, or only on a delay.', 'faz-cookie-manager' ),
+						/* translators: %s: date the entry was last saved from the edit dialog. */
+						'reviewedOn'               => __( 'Reviewed %s', 'faz-cookie-manager' ),
+						'neverReviewed'            => __( 'Never reviewed', 'faz-cookie-manager' ),
+						'allReviewed'              => __( 'Every entry in this view has been reviewed.', 'faz-cookie-manager' ),
+						// Pre-consent report (scans/preconsent).
+						'preconsentTitle'          => __( 'Before consent', 'faz-cookie-manager' ),
+						'preconsentRun'            => __( 'Check what loads before consent', 'faz-cookie-manager' ),
+						'preconsentRunning'        => __( 'Checking…', 'faz-cookie-manager' ),
+						'preconsentFailed'         => __( 'The check could not be completed.', 'faz-cookie-manager' ),
+						'preconsentIntro'          => __( 'Fetches your pages the way a first visit arrives — no cookies, blocking on — and lists cookies set and third-party code left running before the visitor chooses.', 'faz-cookie-manager' ),
+						/* translators: %d: number of pages checked. */
+						'preconsentClean'          => __( 'On %d page(s), nothing that needs consent was set or left running before the visitor chose.', 'faz-cookie-manager' ),
+						/* translators: %d: number of pages the check tried to fetch. */
+						'preconsentNoneFetched'    => __( 'None of the %d page(s) could be fetched completely, so this check cannot say what loads before consent.', 'faz-cookie-manager' ),
+						/* translators: %d: number of pages checked. */
+						'preconsentFound'          => __( 'On %d page(s), these were set or left running before the visitor chose:', 'faz-cookie-manager' ),
+						/* translators: 1: cookie name, 2: cookie category name. */
+						'preconsentCookie'         => __( 'Cookie %1$s (%2$s)', 'faz-cookie-manager' ),
+						'preconsentUnclassified'   => __( 'not classified', 'faz-cookie-manager' ),
+						'preconsentScript'         => __( 'Script', 'faz-cookie-manager' ),
+						'preconsentIframe'         => __( 'Embedded frame', 'faz-cookie-manager' ),
+						'preconsentPixel'          => __( 'Tracking pixel', 'faz-cookie-manager' ),
+						'preconsentInline'         => __( 'Inline tracker code', 'faz-cookie-manager' ),
+						/* translators: %d: number of third-party resources that are not known trackers. */
+						'preconsentOthers'         => __( '%d other third-party resource(s) load before consent; not a known tracker, but they still reach another server.', 'faz-cookie-manager' ),
+						'preconsentLimits'         => __( 'Server-side, markup and headers only: it cannot see what JavaScript stores after the page loads, what loads after an interaction, or what a geo rule changes for visitors in another country.', 'faz-cookie-manager' ),
+						/* translators: %d: number of pages that could not be fetched. */
+						'preconsentPagesFailed'    => __( '%d page(s) could not be fetched.', 'faz-cookie-manager' ),
+						'preconsentTruncated'      => __( 'Only the first 50 entries of each list are shown.', 'faz-cookie-manager' ),
 						'edit'                     => __( 'Edit', 'faz-cookie-manager' ),
 						'delete'                   => __( 'Delete', 'faz-cookie-manager' ),
 						'deleteStale'              => __( 'Delete stale', 'faz-cookie-manager' ),
@@ -832,6 +880,8 @@ class Admin {
 						'imageUploaded'            => __( 'Image uploaded successfully.', 'faz-cookie-manager' ),
 						'imageDropLabel'           => __( 'Drag & drop an image or browse', 'faz-cookie-manager' ),
 						'uploadUnavailable'        => __( 'Upload is not available.', 'faz-cookie-manager' ),
+						'logoNotOnSite'            => __( 'This logo is not shown to visitors: it is on another site and is not an image of this site\'s Media Library, so it would be requested from that site before the visitor has made a choice. Select the logo again from the Media Library.', 'faz-cookie-manager' ),
+						'revisitImageNotOnSite'    => __( 'This image is not shown to visitors, who get the default icon: it is on another site and is not an image of this site\'s Media Library, so it would be requested from that site before the visitor has made a choice. Select the image again from the Media Library.', 'faz-cookie-manager' ),
 						/* translators: %s: maximum upload size in megabytes */
 						'uploadTooLarge'           => __( 'File too large (max %s MB).', 'faz-cookie-manager' ),
 						'uploadFailedShort'        => __( 'Upload failed', 'faz-cookie-manager' ),
@@ -1082,6 +1132,15 @@ class Admin {
 						'fallbackRuleset'              => __( 'Fallback ruleset', 'faz-cookie-manager' ),
 						'ipinfoOptin'                  => __( 'ipinfo opt-in', 'faz-cookie-manager' ),
 						'ipinfoApiKey'                 => __( 'ipinfo API key', 'faz-cookie-manager' ),
+						'ipinfoBudget'                 => __( 'ipinfo lookups this hour', 'faz-cookie-manager' ),
+						/* translators: 1: lookups made this hour, 2: hourly ceiling */
+						'ipinfoBudgetUsed'             => __( '%1$s of %2$s', 'faz-cookie-manager' ),
+						'ipinfoBudgetNoCeiling'        => __( 'no ceiling (faz_ipinfo_lookups_per_hour filter)', 'faz-cookie-manager' ),
+						/* translators: %d: minutes until the hourly budget reopens */
+						'ipinfoBudgetSpent'            => __( '⚠️ spent. Until it reopens in about %d min, new visitors get no VPN check and those who would receive an opt-out rule set are served the most-protective fallback. Raise the ceiling with the faz_ipinfo_lookups_per_hour filter if your ipinfo plan allows it.', 'faz-cookie-manager' ),
+						'ipinfoBudgetLastSpent'        => __( 'ipinfo hourly budget last ran out', 'faz-cookie-manager' ),
+						'ipinfoAccount'                => __( 'ipinfo account', 'faz-cookie-manager' ),
+						'ipinfoAccountRefused'         => __( '⚠️ ipinfo.io refused the last lookup (invalid key, exhausted quota or rate limit). No VPN check is made until it accepts again, and visitors who would receive an opt-out rule set are served the most-protective fallback.', 'faz-cookie-manager' ),
 						'schemaMigration'              => __( 'Schema migration v2', 'faz-cookie-manager' ),
 						'pendingColumns'               => __( 'Pending columns', 'faz-cookie-manager' ),
 						'migrationDisabled'            => __( 'Migration disabled', 'faz-cookie-manager' ),
@@ -1680,7 +1739,7 @@ class Admin {
 			$capability,
 			$parent,
 			array( $this, 'render_page' ),
-			'dashicons-food',
+			self::MENU_ICON,
 			40
 		);
 
@@ -1710,7 +1769,7 @@ class Admin {
 			'manage_network_options',
 			'faz-cookie-manager-network',
 			array( $this, 'render_network_page' ),
-			'dashicons-food',
+			self::MENU_ICON,
 			81
 		);
 	}
@@ -3166,8 +3225,9 @@ class Admin {
 					$missing = array_merge( $missing, $gaps );
 				}
 				// No policy is visible only if every real shortcode is an
-				// incomplete POPIA policy, which the renderer refuses outright.
-				$hidden = $hidden && array() !== $gaps && 'popia-southafrica' === $jurisdiction;
+				// incomplete POPIA/KVKK policy, which the renderer refuses
+				// outright.
+				$hidden = $hidden && array() !== $gaps && in_array( $jurisdiction, array( 'popia-southafrica', 'turkey-kvkk' ), true );
 			}
 			if ( array() !== $missing ) {
 				$cache[] = array(

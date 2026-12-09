@@ -29,6 +29,21 @@ require_once dirname( __DIR__, 4 ) . '/includes/class-cookie-content-i18n.php';
 class Cookie extends Store {
 
 	/**
+	 * Where a catalogued item lives in the browser. 'cookie' is the default and
+	 * is never written to meta, so every row that predates the field reads as a
+	 * cookie.
+	 */
+	const STORAGE_KINDS = array( 'cookie', 'local', 'session' );
+
+	/**
+	 * When the browser scan first observed an item: already there when the page
+	 * finished loading, or only afterwards. The second says nothing about the
+	 * cause: the scan simulates an interaction at that point, but a timer or a
+	 * slow request ends there too.
+	 */
+	const TRIGGERS = array( 'load', 'after_load' );
+
+	/**
 	 * Cached result of get_meta() to avoid repeated json_decode calls.
 	 *
 	 * @var array|null
@@ -104,6 +119,14 @@ class Cookie extends Store {
 	public function set_data( $data ) {
 		$this->decoded_meta = null;
 		if ( isset( $data->cookie_id ) ) {
+			// The stored meta is loaded as it is, not through set_meta(): that
+			// setter strips the script keys for a user without unfiltered_html,
+			// and doing so on READ removed an administrator's opt-in/opt-out
+			// scripts from memory, so any later save by that user (a
+			// description edit, a bulk category move) persisted the loss. What
+			// the user writes is still gated, in set_meta(). It comes first
+			// because set_name() cleans a name by the kind of the row.
+			$this->set_object_data( 'meta', $data->meta );
 			$this->set_multi_item_data(
 				array(
 					'name'          => $data->name,
@@ -119,13 +142,6 @@ class Cookie extends Store {
 					'date_modified' => $data->date_modified,
 				)
 			);
-			// The stored meta is loaded as it is, not through set_meta(): that
-			// setter strips the script keys for a user without unfiltered_html,
-			// and doing so on READ removed an administrator's opt-in/opt-out
-			// scripts from memory, so any later save by that user (a
-			// description edit, a bulk category move) persisted the loss. What
-			// the user writes is still gated, in set_meta().
-			$this->set_object_data( 'meta', $data->meta );
 			$this->decoded_meta = null;
 			$this->set_loaded( true );
 		}
@@ -185,6 +201,11 @@ class Cookie extends Store {
 			'service_id'    => $this->get_exposed_service_id(),
 			'policy_url'    => $this->get_policy_url(),
 			'opt_in_run_each_load' => $this->get_opt_in_run_each_load(),
+			// Scan provenance and review state. Read-only through REST except
+			// the review stamp, which only the `reviewed` flag writes.
+			'storage'       => $this->get_storage(),
+			'trigger'       => $this->get_trigger(),
+			'last_reviewed' => $this->get_last_reviewed(),
 			'date_created'  => $this->get_date_created(),
 			'date_modified' => $this->get_date_modified(),
 		);
@@ -207,13 +228,33 @@ class Cookie extends Store {
 	}
 
 	/**
+	 * What the controller answered for the last update(): false when the
+	 * write failed, 0 when no row changed, null before any update.
+	 *
+	 * @var int|false|null
+	 */
+	private $last_update_result = null;
+
+	/**
 	 * Update cookie category data
 	 *
 	 * @param object $object Instance of Cookie.
 	 * @return void
 	 */
 	public function update( $object ) {
-		Cookie_Controller::get_instance()->update_item( $object );
+		$this->last_update_result = Cookie_Controller::get_instance()->update_item( $object );
+	}
+
+	/**
+	 * Whether the last update() was refused by the database.
+	 *
+	 * save() returns the id either way, so this is the only place a caller
+	 * can tell a stored row from one that was not written.
+	 *
+	 * @return bool
+	 */
+	public function update_failed() {
+		return false === $this->last_update_result;
 	}
 
 	/**
@@ -312,6 +353,125 @@ class Cookie extends Store {
 	 */
 	public function get_url_pattern() {
 		return $this->get_object_data( 'url_pattern' );
+	}
+
+	/**
+	 * Whether a script URL pattern is too broad to act on.
+	 *
+	 * The pattern is matched as a substring of every script and iframe URL on
+	 * the page, and it also feeds the category map: a row whose pattern is
+	 * "/" or "js" in a non-necessary category would hold back nearly every
+	 * script on the site until that category is accepted. A pattern needs at
+	 * least four letters or digits to name something specific; an empty one
+	 * means "no pattern" and is not too broad.
+	 *
+	 * A named call such as `fbq(`, `ga(` or Adobe's `s.t(` is the exception.
+	 * The same map judges inline scripts, where a pattern without a URL shape
+	 * is a code signature (Frontend::code_signature_in()), and a call names
+	 * the tracker's own entry point however short its name is. Treating such
+	 * a row as patternless would let the inline snippet it held back on 1.40.0
+	 * run before consent. A global whose name starts with `_` or `$`, the
+	 * command-queue convention of `_paq`, `_gaq`, `_kmq` or `_cio` (shipped
+	 * blocker templates use some of these), is code for the same reason: no
+	 * host or file name looks like it. Both still need two letters or digits,
+	 * so `a(`, `$(` or `_a` is refused. A bare three-letter name such as
+	 * `ttq` or `www` cannot be told from a word of a URL by its shape, so it
+	 * stays refused: write it as the call, `ttq(`.
+	 *
+	 * @param string $pattern Pattern as stored.
+	 * @return boolean
+	 */
+	public static function is_too_broad_url_pattern( $pattern ) {
+		$pattern = trim( (string) $pattern );
+		if ( '' === $pattern ) {
+			return false;
+		}
+		$alnum = preg_match_all( '/[a-z0-9]/i', $pattern );
+		// A file name is judged without its extension and a `.min` before
+		// it: `n.js`, `in.js` or `ab.min.js` is one or two letters followed
+		// by an extension every script URL has, so it is a fragment of
+		// countless names (`*.min.js`, `main.js`), not a file of its own.
+		// A query or fragment after it adds nothing specific: WordPress puts
+		// `?ver=` on almost every enqueued script, so `n.js?ver=` is as broad
+		// as `n.js`. The name is read up to the first `?` or `#`.
+		$path = preg_replace( '/[?#].*$/s', '', $pattern );
+		if ( preg_match( '/^(.*?)(?:\.min)?\.(?:js|mjs|cjs|css|map|json|php|html?)$/i', $path, $file ) && preg_match_all( '/[a-z0-9]/i', $file[1] ) < 3 ) {
+			return true;
+		}
+		if ( $alnum >= 4 ) {
+			return self::is_generic_url_pattern( $pattern );
+		}
+		// A host as short as `t.co` names one provider: a label, a dot and a
+		// top-level domain of two letters or more, three letters or digits
+		// in all (`a.b` and `.js` stay refused).
+		if ( $alnum >= 3 && preg_match( '/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i', $pattern ) ) {
+			return self::is_generic_url_pattern( $pattern );
+		}
+		$is_named_call    = 1 === preg_match( '/^[A-Za-z_$][A-Za-z0-9_$]*(?:\s*\.\s*[A-Za-z_$][A-Za-z0-9_$]*)*\s*\(/', $pattern );
+		$is_queue_global  = 1 === preg_match( '/^[_$][A-Za-z0-9_$]*$/', $pattern );
+		return ! ( ( $is_named_call || $is_queue_global ) && $alnum >= 2 );
+	}
+
+	/**
+	 * Whether a pattern only spells parts that nearly every script URL shares.
+	 *
+	 * Four letters are not enough on their own: `https`, `wp-content`,
+	 * `wp-includes/js` or `jquery.min.js` count enough of them, yet every
+	 * script of a WordPress site matches one, and in a non-necessary category
+	 * the row would hold back the whole site. The pattern is split on `/`,
+	 * `.`, `:` and `?`; when every part is a generic one (a scheme, `www`,
+	 * WordPress's own folders, generic asset folders and file names) or the
+	 * site's own host, it names no script in particular.
+	 *
+	 * @param string $pattern Pattern, trimmed.
+	 * @return boolean
+	 */
+	private static function is_generic_url_pattern( $pattern ) {
+		$pattern = strtolower( $pattern );
+		$own     = array();
+		foreach ( array( 'home_url', 'site_url' ) as $address ) {
+			if ( function_exists( $address ) && function_exists( 'wp_parse_url' ) ) {
+				$host = wp_parse_url( (string) call_user_func( $address ), PHP_URL_HOST );
+				if ( is_string( $host ) && '' !== $host ) {
+					$host        = strtolower( $host );
+					$own[ $host ] = true;
+					$own[ preg_replace( '/^www\./', '', $host ) ] = true;
+				}
+			}
+		}
+		// The site's own host names every first-party script, alone or
+		// followed only by generic parts (`mysite.example/wp-content/`). It is
+		// taken off the front, with any scheme and `www.`, and what follows is
+		// judged like any other pattern; a distinctive path after it
+		// (`mysite.example/wp-content/plugins/chat-loader`) still passes.
+		$bare = preg_replace( '#^(?:[a-z]+:)?//#', '', trim( $pattern, " \t/" ) );
+		$bare = preg_replace( '/^www\./', '', $bare );
+		foreach ( array_keys( $own ) as $host ) {
+			if ( $bare === $host || 0 === strpos( $bare, $host . '/' ) || 0 === strpos( $bare, $host . ':' ) || 0 === strpos( $bare, $host . '?' ) ) {
+				$pattern = (string) substr( $bare, strlen( $host ) );
+				break;
+			}
+		}
+		$generic = array_flip(
+			array(
+				'http', 'https', 'www', 'com', 'net', 'org',
+				'wp', 'wp-content', 'wp-includes', 'wp-admin', 'wp-json', 'plugins', 'themes', 'uploads', 'mu-plugins',
+				'js', 'css', 'min', 'map', 'json', 'php', 'html', 'ver',
+				'jquery', 'jquery-migrate', 'script', 'scripts', 'assets', 'asset', 'static', 'dist', 'build', 'lib', 'libs',
+				'vendor', 'vendors', 'cdn', 'src', 'public', 'files', 'file', 'main', 'app', 'index', 'bundle', 'frontend',
+				'admin-ajax', 'ajax', 'api', 'v1', 'v2', 'v3',
+			)
+		);
+		$parts = preg_split( '#[/.:?=&*\s]+#', $pattern, -1, PREG_SPLIT_NO_EMPTY );
+		if ( ! $parts ) {
+			return true;
+		}
+		foreach ( $parts as $part ) {
+			if ( ! isset( $generic[ $part ] ) && ! isset( $own[ $part ] ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -701,6 +861,219 @@ class Cookie extends Store {
 		$meta                         = $this->get_meta();
 		$meta['opt_in_run_each_load'] = self::sanitize_bool_value( $flag );
 		$this->set_meta( $meta );
+	}
+
+	/**
+	 * Where the browser keeps this item: a cookie, or a Web Storage key.
+	 *
+	 * The catalogue began as a list of cookies, but what ePrivacy art. 5(3)
+	 * regulates is storing or reading information on the visitor's device, and
+	 * localStorage / sessionStorage keys written by a third-party script are
+	 * that just as much as a cookie is. The browser scan imports them into the
+	 * same table so they are categorised, declared and consented to like a
+	 * cookie; this field is what lets every surface say "Local storage"
+	 * instead of presenting the key as a cookie. Rows without it are cookies.
+	 *
+	 * @return string One of self::STORAGE_KINDS.
+	 */
+	public function get_storage() {
+		$meta = $this->get_meta();
+		return self::normalize_storage_kind( isset( $meta['storage'] ) ? $meta['storage'] : '' );
+	}
+
+	/**
+	 * When the scan first saw this item: there when the page had loaded, or
+	 * only afterwards (see TRIGGERS). '' when unknown: rows declared by hand or
+	 * inferred from a script URL, and items the scan could not time because two
+	 * pages were running at once.
+	 *
+	 * @return string 'load', 'after_load' or ''.
+	 */
+	public function get_trigger() {
+		$meta = $this->get_meta();
+		return self::normalize_trigger( isset( $meta['trigger'] ) ? $meta['trigger'] : '' );
+	}
+
+	/**
+	 * When an administrator last saved this row from the edit dialog, as a
+	 * UTC 'Y-m-d H:i:s' string; '' when nobody ever has. Scanner writes,
+	 * automatic categorisation and bulk moves never touch it: the point is to
+	 * tell a reviewed declaration from one nobody has looked at.
+	 *
+	 * @return string
+	 */
+	public function get_last_reviewed() {
+		$meta = $this->get_meta();
+		return self::normalize_reviewed_at( isset( $meta['last_reviewed'] ) ? $meta['last_reviewed'] : '' );
+	}
+
+	/**
+	 * Record that an administrator reviewed this row now.
+	 *
+	 * Reached only through the REST `reviewed` flag, which the cookie dialog
+	 * sends and nothing automatic does. Written through set_object_data(), not
+	 * set_meta(), for the reason documented on save(): a timestamp must never
+	 * cost a row the scripts an administrator gave it.
+	 *
+	 * @param mixed $flag Truthy to stamp; anything else is a no-op.
+	 * @return void
+	 */
+	public function set_reviewed( $flag ) {
+		if ( true !== self::sanitize_bool_value( $flag ) ) {
+			return;
+		}
+		$this->write_plain_meta( 'last_reviewed', function_exists( 'current_time' ) ? current_time( 'mysql', true ) : gmdate( 'Y-m-d H:i:s' ) );
+	}
+
+	/**
+	 * Store the storage kind on a row ('cookie' removes the key).
+	 *
+	 * Written directly, not through set_meta(): the scanner runs without a
+	 * user, and the recycle-bin restore must put back what the row had.
+	 *
+	 * @param mixed $storage Storage kind.
+	 * @return void
+	 */
+	public function set_storage( $storage ) {
+		$this->write_plain_meta( 'storage', 'cookie' === self::normalize_storage_kind( $storage ) ? '' : self::normalize_storage_kind( $storage ) );
+	}
+
+	/**
+	 * Store the scan trigger on a row ('' removes the key).
+	 *
+	 * @param mixed $trigger 'load', 'after_load' or ''.
+	 * @return void
+	 */
+	public function set_trigger( $trigger ) {
+		$this->write_plain_meta( 'trigger', self::normalize_trigger( $trigger ) );
+	}
+
+	/**
+	 * Put back a review timestamp exactly as it was (recycle-bin restore).
+	 *
+	 * Not reachable from REST: the schema marks last_reviewed read-only.
+	 *
+	 * @param mixed $value 'Y-m-d H:i:s' or ''.
+	 * @return void
+	 */
+	public function set_last_reviewed( $value ) {
+		$this->write_plain_meta( 'last_reviewed', self::normalize_reviewed_at( $value ) );
+	}
+
+	/**
+	 * Get the name. A Web Storage key keeps its backslashes: without them the
+	 * stored name is not the one the next scan reports.
+	 *
+	 * @return string
+	 */
+	public function get_name() {
+		return 'cookie' === $this->get_storage() ? parent::get_name() : (string) $this->get_object_data( 'name' );
+	}
+
+	/**
+	 * Set the name. A Web Storage key keeps its percent signs, so the kind of
+	 * a new row has to be set before its name.
+	 *
+	 * @param string $name Cookie name or storage key.
+	 * @return void
+	 */
+	public function set_name( $name ) {
+		if ( 'cookie' === $this->get_storage() ) {
+			parent::set_name( $name );
+			return;
+		}
+		$this->set_object_data( 'name', faz_sanitize_storage_key( $name ) );
+	}
+
+	/**
+	 * Storage kind of a catalogue row that is not a Cookie object: a database
+	 * row (`meta` as JSON or decoded) or get_prepared_data() (`storage`).
+	 *
+	 * @param object|array $row Row.
+	 * @return string One of self::STORAGE_KINDS.
+	 */
+	public static function storage_kind_of_row( $row ) {
+		$row = (array) $row;
+		if ( isset( $row['storage'] ) ) {
+			return self::normalize_storage_kind( $row['storage'] );
+		}
+		$meta = isset( $row['meta'] ) ? $row['meta'] : '';
+		if ( is_string( $meta ) ) {
+			$meta = json_decode( $meta, true );
+		}
+		$meta = (array) $meta;
+		return self::normalize_storage_kind( isset( $meta['storage'] ) ? $meta['storage'] : '' );
+	}
+
+	/**
+	 * Store the scan provenance (storage kind and trigger) on a row.
+	 *
+	 * @param string $storage One of self::STORAGE_KINDS.
+	 * @param string $trigger 'load', 'after_load' or '' to leave it unchanged.
+	 * @return void
+	 */
+	public function set_scan_provenance( $storage, $trigger ) {
+		$this->set_storage( $storage );
+		if ( '' !== self::normalize_trigger( $trigger ) ) {
+			$this->set_trigger( $trigger );
+		}
+	}
+
+	/**
+	 * Write one scalar meta key without set_meta()'s per-user gate; an empty
+	 * value removes the key.
+	 *
+	 * @param string $key   Meta key.
+	 * @param string $value Already-normalised value.
+	 * @return void
+	 */
+	private function write_plain_meta( $key, $value ) {
+		$meta = $this->get_meta();
+		if ( '' === $value ) {
+			unset( $meta[ $key ] );
+		} else {
+			$meta[ $key ] = $value;
+		}
+		$this->set_object_data( 'meta', $meta );
+		$this->decoded_meta = null;
+	}
+
+	/**
+	 * Map any input onto a known storage kind; unknown values are cookies.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function normalize_storage_kind( $value ) {
+		$value = is_string( $value ) ? strtolower( trim( $value ) ) : '';
+		if ( 'localstorage' === $value ) {
+			$value = 'local';
+		} elseif ( 'sessionstorage' === $value ) {
+			$value = 'session';
+		}
+		return in_array( $value, self::STORAGE_KINDS, true ) ? $value : 'cookie';
+	}
+
+	/**
+	 * Map any input onto a known trigger, or ''.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function normalize_trigger( $value ) {
+		$value = is_string( $value ) ? strtolower( trim( $value ) ) : '';
+		return in_array( $value, self::TRIGGERS, true ) ? $value : '';
+	}
+
+	/**
+	 * Keep a 'Y-m-d H:i:s' timestamp, or ''.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function normalize_reviewed_at( $value ) {
+		$value = is_string( $value ) ? trim( $value ) : '';
+		return preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value ) ? $value : '';
 	}
 
 	/**
