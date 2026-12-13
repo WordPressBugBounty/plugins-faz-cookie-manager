@@ -209,6 +209,11 @@ class Controller extends Base_Controller {
 		}
 		$id = $wpdb->insert_id;
 		$banner->set_id( $id );
+		// The row exists now. Banner::save() refuses to update a banner that
+		// was never loaded (a PUT for an id with no row must fail), and only
+		// set_data() marks one loaded, so without this every create would
+		// skip update_item() and land in the recovery branch below.
+		$banner->set_loaded( true );
 		$banner->set_slug( $banner->get_name() );
 		$slug = $banner->get_slug() . '-' . $id; // Append ID to the slug of the each banner.
 		$banner->set_slug( $slug );
@@ -240,7 +245,18 @@ class Controller extends Base_Controller {
 		// table (wp_options on busy sites often runs in the millions —
 		// pre-fix this surfaced as banner IDs like 2,513,570 in admin
 		// redirect URLs).
-		$banner->save();
+		$saved = $banner->save();
+		if ( false === $saved && ! empty( $GLOBALS['faz_external_db_transaction'] ) ) {
+			// Inside a caller's transaction the INSERT above is not committed
+			// yet, and a failed save may already have rolled it back with the
+			// whole transaction (InnoDB does on a deadlock). The slug recovery
+			// below would then patch a row that no longer exists and the
+			// create would still answer a positive id. Answer no id instead,
+			// as a failed INSERT does, so the caller rolls back its batch.
+			$banner->set_id( 0 );
+			$banner->set_loaded( false );
+			return;
+		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$persisted_slug = $wpdb->get_var(
 			$wpdb->prepare(
@@ -272,8 +288,24 @@ class Controller extends Base_Controller {
 			// save() suffered an intermittent UPDATE failure on
 			// otherwise-valid data. Just no longer gates the invariant
 			// recovery.
-			if ( true === $banner->get_default() ) {
-				$this->clear_default_on_others( $id );
+			if ( true === $banner->get_default() && ! $this->clear_default_on_others( $id ) ) {
+				// The repair was refused too, so the committed row would stand
+				// as a second default. Remove it and report the create as
+				// failed: deleting the fresh row (nothing references it yet)
+				// is the only outcome that both keeps one default and matches
+				// a failure answer, where leaving it with the flag cleared
+				// would still create a banner the caller was told failed.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$removed = $wpdb->delete( $wpdb->prefix . 'faz_banners', array( 'banner_id' => $id ), array( '%d' ) );
+				if ( false !== $removed ) {
+					$this->delete_cache();
+					$banner->set_id( 0 );
+					$banner->set_loaded( false );
+					return;
+				}
+				// The removal was refused as well, so the row exists. Answering
+				// a failure would hide its id and a retry would create another
+				// banner; keep the id and finish the recovery instead.
 			}
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->update(
@@ -292,17 +324,22 @@ class Controller extends Base_Controller {
 	 * Update an existing banner locally.
 	 *
 	 * @param object $banner Banner object.
-	 * @return void
+	 * @return bool
 	 */
 	public function update_item( $banner ) {
 		global $wpdb;
+		$columns = $banner->get_update_columns();
+		if ( array() === $columns ) {
+			return true;
+		}
+		$update_default = null === $columns || in_array( 'banner_default', $columns, true );
 		// Capture the pre-update default state so we can detect the
 		// "was default → now not" transition AFTER the UPDATE succeeds.
 		// Without this, an admin un-toggling the flag on the only
 		// banner_default=1 row leaves the DB with zero defaults, breaking
 		// the picker's status_default fallback.
 		$was_default = false;
-		if ( $banner->get_id() > 0 ) {
+		if ( $update_default && $banner->get_id() > 0 ) {
 			$existing    = new Banner( $banner->get_id() );
 			$was_default = (bool) $existing->get_default();
 		}
@@ -316,6 +353,14 @@ class Controller extends Base_Controller {
 			'target_countries' => wp_json_encode( $banner->get_target_countries() ),
 			'priority'         => $banner->get_priority(),
 		);
+		$formats = array_combine( array_keys( $data ), array( '%s', '%s', '%d', '%s', '%d', '%s', '%s', '%d' ) );
+		if ( null !== $columns ) {
+			// Getters may normalize stored values (e.g. contents only includes
+			// selected languages). Writing omitted columns can lose that data
+			// or overwrite another request's changes since the model was read.
+			$data = array_intersect_key( $data, array_flip( $columns ) );
+		}
+
 		// R4-S001 fix (1.14.4): wrap UPDATE + invariant branches in
 		// a transaction so the FOR UPDATE lock that
 		// promote_fallback_default acquires actually serializes
@@ -337,23 +382,14 @@ class Controller extends Base_Controller {
 			$wpdb->prefix . 'faz_banners',
 			$data,
 			array( 'banner_id' => $banner->get_id() ),
-			array(
-				'%s',
-				'%s',
-				'%d',
-				'%s',
-				'%d',
-				'%s',
-				'%s',
-				'%d',
-			)
+			array_values( array_intersect_key( $formats, $data ) )
 		);
 		if ( false === $updated ) {
 			if ( $owns_transaction ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->query( 'ROLLBACK' );
 			}
-			return;
+			return false;
 		}
 		// Default-flag invariants. Both branches run AFTER the current
 		// row's UPDATE so a failed UPDATE never leaves the DB in a worse
@@ -370,12 +406,25 @@ class Controller extends Base_Controller {
 		// but the current row's UPDATE was a no-op ($updated === 0
 		// from $wpdb->update means "identical data, 0 rows affected").
 		$invariant_fired = false;
-		if ( true === $banner->get_default() ) {
-			$this->clear_default_on_others( $banner->get_id() );
+		$invariant_ok    = true;
+		if ( $update_default && true === $banner->get_default() ) {
+			$invariant_ok    = $this->clear_default_on_others( $banner->get_id() );
 			$invariant_fired = true;
 		} elseif ( $was_default ) {
-			$this->promote_fallback_default( $banner->get_id() );
+			$invariant_ok    = $this->promote_fallback_default( $banner->get_id() );
 			$invariant_fired = true;
+		}
+		// A failed invariant query is a failed save: committing would publish
+		// two defaults (or none), and a deadlock there has already made InnoDB
+		// undo the whole transaction, the UPDATE above and any earlier write
+		// of a caller's batch included. Roll back only a transaction this
+		// method opened; a caller that owns the transaction ends it itself.
+		if ( ! $invariant_ok ) {
+			if ( $owns_transaction ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->query( 'ROLLBACK' );
+			}
+			return false;
 		}
 		if ( $owns_transaction ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -384,10 +433,10 @@ class Controller extends Base_Controller {
 		if ( $updated > 0 || $invariant_fired ) {
 			$this->delete_cache();
 		}
-		if ( defined( 'FAZ_BULK_REQUEST' ) && FAZ_BULK_REQUEST ) {
-			return;
+		if ( ! defined( 'FAZ_BULK_REQUEST' ) || ! FAZ_BULK_REQUEST ) {
+			do_action( 'faz_after_update_banner' );
 		}
-		do_action( 'faz_after_update_banner' );
+		return true;
 	}
 
 	/**
@@ -455,8 +504,12 @@ class Controller extends Base_Controller {
 		// (ending with two default rows). Keeping the work inside the
 		// same transaction extends the lock scope to cover the read+
 		// write of the promoted peer too.
-		if ( $status > 0 && 1 === $was_default ) {
-			$this->promote_fallback_default( $id );
+		// A refused promotion would commit an install with no default
+		// banner; fail the delete instead so the row comes back.
+		if ( $status > 0 && 1 === $was_default && ! $this->promote_fallback_default( $id ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->query( 'ROLLBACK' );
+			return false;
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->query( 'COMMIT' );
@@ -1011,15 +1064,15 @@ class Controller extends Base_Controller {
 	 *
 	 * @since 1.14.0
 	 * @param int $keep_id Banner id whose banner_default flag must be preserved.
-	 * @return void
+	 * @return bool False when the database refused the query.
 	 */
 	public function clear_default_on_others( $keep_id ) {
 		global $wpdb;
 		$keep_id = absint( $keep_id );
 		if ( $keep_id <= 0 ) {
-			return;
+			return true;
 		}
-		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$cleared = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
 				"UPDATE `{$wpdb->prefix}faz_banners` SET `banner_default` = 0 WHERE `banner_default` = 1 AND `banner_id` <> %d",
 				$keep_id
@@ -1033,6 +1086,7 @@ class Controller extends Base_Controller {
 		// poisoning race F301 closed for delete_item. All current
 		// callers (create_item slug-probe, update_item) invoke
 		// delete_cache after the surrounding transaction commits.
+		return false !== $cleared;
 	}
 
 	/**
@@ -1062,7 +1116,7 @@ class Controller extends Base_Controller {
 	 *
 	 * @since 1.14.0
 	 * @param int $exclude_id Row that just lost its default flag; never re-promoted to itself.
-	 * @return void
+	 * @return bool False when the database refused one of the queries.
 	 */
 	public function promote_fallback_default( $exclude_id = 0 ) {
 		global $wpdb;
@@ -1085,6 +1139,11 @@ class Controller extends Base_Controller {
 				1
 			)
 		);
+		// get_var() answers null both for "no row" and for an error (a lock
+		// wait timeout on FOR UPDATE, say); only last_error tells them apart.
+		if ( ! empty( $wpdb->last_error ) ) {
+			return false;
+		}
 		if ( $fallback_id <= 0 ) {
 			$fallback_id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->prepare(
@@ -1093,9 +1152,12 @@ class Controller extends Base_Controller {
 					1
 				)
 			);
+			if ( ! empty( $wpdb->last_error ) ) {
+				return false;
+			}
 		}
 		if ( $fallback_id > 0 ) {
-			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$promoted = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->prefix . 'faz_banners',
 				array( 'banner_default' => 1 ),
 				array( 'banner_id' => $fallback_id ),
@@ -1103,7 +1165,11 @@ class Controller extends Base_Controller {
 				array( '%d' )
 			);
 			// F301: NO delete_cache() here — caller invokes it after COMMIT.
+			if ( false === $promoted ) {
+				return false;
+			}
 		}
+		return true;
 	}
 
 	/**

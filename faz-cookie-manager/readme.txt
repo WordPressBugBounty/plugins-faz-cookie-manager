@@ -4,7 +4,7 @@ Donate link: https://buymeacoffee.com/fabiodalez
 Tags: cookie, gdpr, ccpa, consent, privacy
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 1.41.0
+Stable tag: 1.42.0
 Requires PHP: 7.4
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -86,7 +86,7 @@ The older `[faz_cookie_policy]` and `[faz_cookie_table]` shortcodes and the `faz
 
 Two orthogonal features that combine freely: the visitor's **country** decides which banner is served, the visitor's **browser language** decides the translation shown inside it.
 
-Geo-routing picks a banner per country — typically a strict GDPR banner for the EU/EEA/UK and a CCPA opt-out banner for California — resolving the country from Cloudflare's `CF-IPCountry` header (opt-in), then a server GeoIP module or extension, then the self-hosted MaxMind GeoLite2 database. All four are local to your server or your CDN edge; no visitor IP is sent to a third party for country resolution. When none of them is available the most-protective GDPR ruleset is applied to every visitor. Translations live inside each banner and are resolved **client-side** from `navigator.languages`, so a country-targeted banner still works behind a full-page cache.
+Geo-routing picks a banner per country — typically a strict GDPR banner for the EU/EEA/UK and a CCPA opt-out banner for California — resolving the country from Cloudflare's `CF-IPCountry` header (opt-in), then a server GeoIP module or extension, then the self-hosted MaxMind GeoLite2 database. All four are local to your server or your CDN edge; no visitor IP is sent to a third party for country resolution. When none of them is available the most-protective GDPR ruleset is applied to every visitor. Translations live inside each banner and are resolved **client-side** from `navigator.languages` (or from the page's own language, see "Banner language follows" on the Languages page), so a country-targeted banner still works behind a full-page cache.
 
 In practice that means two banner rows rather than eight: one EU banner holding English, Italian, German, French and Polish, one US banner holding English and Spanish.
 
@@ -298,7 +298,27 @@ Yes. Every consent action (accept, reject, customize) is recorded in a local dat
 
 = Does it support multiple languages? =
 
-Yes. The Languages page lets you select from 180+ available languages. Each banner you create carries its own translations for every language you enable — the banner text (title, description, button labels) is stored per-language inside the banner row, and the language displayed to the visitor is resolved client-side from `navigator.languages`. WPML / Polylang URL-based language switching is auto-detected and always cache-safe.
+Yes. The Languages page lets you select from 180+ available languages. Each banner you create carries its own translations for every language you enable — the banner text (title, description, button labels) is stored per-language inside the banner row, and the language displayed to the visitor is resolved client-side from `navigator.languages`. WPML, Polylang, TranslatePress, Weglot and qTranslate are auto-detected: the banner follows their language, and URL-based language switching is always cache-safe.
+
+= My site is translated by another plugin (for example /de/, /it/ addresses) and the banner shows the browser language =
+
+Set **Languages → Banner language follows** to **The language of the page**. The banner then uses the language of the page the visitor is on — the `lang` attribute of its `<html>` element — instead of the browser's, and the privacy policy link, which is stored per language, follows it. This is meant for translation plugins the banner does not detect on its own (for example Phox Translate for Breakdance, or any plugin that serves each language under its own URL prefix). Pages in a language that is not selected on the Languages page use the default language. The setting has no effect while WPML, Polylang, TranslatePress, Weglot or qTranslate is active.
+
+With a page cache, or with Cache Compatibility Mode on, the server can render the banner in one language for a page in another. The browser then translates it from a request it caches for a few minutes. A translation is used only if it was built from the same banner configuration as the page. A page cached before the banner was last changed therefore keeps the default language until the cached copy expires or is purged. Changes that count are a banner, cookie or settings edit, a change of site address and a plugin update. The cache plugins the banner works with are purged on banner, cookie and settings edits. For the other changes, or with a host or CDN cache, purge the page cache yourself.
+
+The same can be done in code:
+
+`add_filter( 'faz_language_detection_mode', function () { return 'page'; } );` follows the page language.
+
+`add_filter( 'faz_current_language', function ( $lang ) { return 'de'; } );` forces the language the server renders (it runs last, so it overrides every other source).
+
+`add_filter( 'faz_disable_browser_language_detection', '__return_true' );` keeps the language the server rendered and turns off the client-side switch (browser or page language).
+
+Some translation plugins set the page language only after the banner is built (Phox Translate switches it on the `wp` hook, after `init`). On those sites the server renders the default language, and the browser switches the banner with one extra request on every page that is not in the default language. To have the server render the right language instead, read it from the address with the `faz_page_language` filter. For languages under URL prefixes such as /de/ and /it/:
+
+`add_filter( 'faz_page_language', function ( $tag ) { $first = strtok( trim( (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH ), '/' ), '/' ); return in_array( $first, array( 'en', 'de', 'it' ), true ) ? $first : $tag; } );`
+
+With geo-routing or country-specific banners active, the browser request for the translated banner is answered `private, no-store`, because its contents depend on the visitor's country. Otherwise it may be cached for five minutes.
 
 = Does it work with GTranslate or another translation proxy that serves my site on other domains? =
 
@@ -508,6 +528,15 @@ The full changelog (every release back to 1.0.0) lives at:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/blob/main/CHANGELOG.md
 and on the GitHub Releases page:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/releases
+
+= 1.42.0 =
+* Added: the banner can follow the language of the page instead of the browser's, for sites translated by a plugin FAZ does not detect (Languages → Banner language follows) (#424).
+* Added: a button under Settings → Pageview Tracking clears the stored pageview and interaction stats, in batches; consent logs are kept (#427).
+* Changed: on page-builder layouts the consent bootstrap checks each parsed element once instead of once per ancestor, about half the cost on deeply nested pages (#425).
+* Changed: admin confirmations use the plugin's own translated, keyboard-accessible dialog.
+* Changed: visitors whose browser or page says zh-CN or zh-TW now get the selected Chinese (Simplified or Traditional) banner instead of the default language.
+* Fixed: optimisers and themes that move `<style>` blocks with a regular expression no longer break the inline consent bootstrap and show its code as text (#429).
+* Fixed: a REST PUT to a banner wiped the fields it did not carry; a bulk update is now applied completely or not at all, and a bulk item that is not an object is refused (#423).
 
 = 1.41.0 =
 * Please check: a brand logo or revisit-widget image hosted on another domain is no longer shown, because loading it would contact a third party before consent. Images of your Media Library still are, also when a CDN serves them. The banner editor tells you; the faz_banner_image_hosts filter can allow another host. With ipinfo.io enabled, a VPN lookup that cannot be made gives the most-protective rules instead of opt-out ones. A generated California cookie policy changes its text, and so its version, on update.

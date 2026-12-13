@@ -2718,6 +2718,10 @@ msgstr ""
 msgid "Invalid banners payload: expected an array."
 msgstr ""
 
+#: admin/modules/banners/api/class-api.php:387
+msgid "Invalid banners payload: every banner must be an object."
+msgstr ""
+
 #: admin/modules/banners/api/class-api.php:394
 msgid "Failed to save banner during bulk update."
 msgstr ""
@@ -9712,4 +9716,68 @@ msgstr ""
 
 #: includes/blocks/editor.js:105
 msgid "Link"
+msgstr ""
+
+#: admin/modules/pageviews/api/class-api.php:311
+msgid "Could not clear pageview and banner interaction stats."
+msgstr ""
+
+#: admin/modules/pageviews/api/class-api.php:316
+msgid "Pageview and banner interaction stats cleared."
+msgstr ""
+
+#: admin/views/settings.php:274
+msgid "Permanently delete all stored pageviews and banner interactions for this site?"
+msgstr ""
+
+#: admin/views/settings.php:275
+msgid "Clearing stats…"
+msgstr ""
+
+#: admin/views/settings.php:277
+msgid "Clear pageview and interaction stats"
+msgstr ""
+
+#: admin/views/settings.php:279
+msgid "Consent logs are kept. If tracking is enabled, new stats will still be collected."
+msgstr ""
+
+#: admin/class-admin.php:624 admin/class-admin.php:625
+msgid "Confirm"
+msgstr ""
+
+#: admin/class-admin.php:904
+msgid "Show the cookie banner to ALL returning visitors on their next visit? This cannot be undone from the UI."
+msgstr ""
+
+#: admin/class-admin.php:905
+msgid "All consents invalidated. Banner will reappear for returning visitors."
+msgstr ""
+
+#: admin/class-admin.php:906
+msgid "Failed to invalidate consents."
+msgstr ""
+
+#: admin/class-admin.php:1000
+msgid "Try loading again"
+msgstr ""
+
+#: admin/views/languages.php:56
+msgid "Banner language follows"
+msgstr ""
+
+#: admin/views/languages.php:58
+msgid "The visitor's browser language"
+msgstr ""
+
+#: admin/views/languages.php:59
+msgid "The language of the page"
+msgstr ""
+
+#: admin/views/languages.php:61
+msgid "Choose \"The language of the page\" when your site is translated by a plugin that serves each language under its own address (for example /de/ or /it/) and is not WPML, Polylang, TranslatePress, Weglot or qTranslate. The banner and its privacy policy link then use the language set in the page's lang attribute; pages in a language not listed above use the default language. With one of those five plugins active the banner follows their language and this setting is ignored. With Cache Compatibility Mode on, a language that one of them passes only as a query parameter (qTranslate's ?lang= mode, WPML's language-parameter mode) cannot be read on a shared cached page, and the banner uses the default language there."
+msgstr ""
+
+#: admin/views/languages.php:52
+msgid "With \"The language of the page\" below, it is used for pages whose language is not one of them."
 msgstr ""

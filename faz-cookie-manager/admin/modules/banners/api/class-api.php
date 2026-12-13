@@ -267,7 +267,9 @@ class Api extends Rest_Controller {
 		}
 		$object = $this->prepare_item_for_database( $request );
 		$result = $object->save();
-		if ( false === $result ) {
+		// A failed INSERT leaves the banner without an id, so save() answers 0
+		// rather than false: both mean nothing was created.
+		if ( false === $result || (int) $result <= 0 ) {
 			return new WP_Error( 'fazcookie_rest_db_error', __( 'Failed to create banner.', 'faz-cookie-manager' ), array( 'status' => 500 ) );
 		}
 		$data = $this->prepare_item_for_response( $object, $request );
@@ -290,6 +292,9 @@ class Api extends Rest_Controller {
 		}
 		$registered = $this->get_collection_params();
 		$object     = $this->prepare_item_for_database( $request );
+		if ( ! $object->get_loaded() ) {
+			return new WP_Error( 'fazcookie_rest_invalid_id', __( 'Banner not found.', 'faz-cookie-manager' ), array( 'status' => 404 ) );
+		}
 		if ( isset( $registered['language'], $request['language'] ) ) {
 			$object->set_language( sanitize_text_field( $request['language'] ) );
 		}
@@ -359,7 +364,9 @@ class Api extends Rest_Controller {
 		} else {
 			$clear = filter_var( $clear, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
 		}
-		$tx_started = false;
+		$tx_started  = false;
+		$had_tx_flag = false;
+		$tx_flag     = null;
 		try {
 			if ( ! isset( $request['banners'] ) ) {
 				return new WP_Error( 'fazcookie_rest_invalid_data', __( 'No data specified to create/edit banners', 'faz-cookie-manager' ), array( 'status' => 404 ) );
@@ -374,6 +381,14 @@ class Api extends Rest_Controller {
 			if ( ! is_array( $data ) ) {
 				return new WP_Error( 'fazcookie_rest_invalid_data', __( 'Invalid banners payload: expected an array.', 'faz-cookie-manager' ), array( 'status' => 400 ) );
 			}
+			// Each item must be an object too. A scalar item has no field
+			// prepare_item_for_database() can read, so it would save a banner
+			// made only of defaults and the batch would still commit.
+			foreach ( $data as $_item ) {
+				if ( ! is_array( $_item ) ) {
+					return new WP_Error( 'fazcookie_rest_invalid_data', __( 'Invalid banners payload: every banner must be an object.', 'faz-cookie-manager' ), array( 'status' => 400 ) );
+				}
+			}
 			if ( ! defined( 'FAZ_BULK_REQUEST' ) ) {
 				define( 'FAZ_BULK_REQUEST', true );
 			}
@@ -383,20 +398,35 @@ class Api extends Rest_Controller {
 			// a partial save would publish an inconsistent banner set (e.g. two
 			// banners both flagged default, or a half-applied geo-routing
 			// reshuffle). Either every banner in the batch is saved or none is.
+			//
+			// The bulk owns that transaction. Controller::update_item() opens
+			// its own unless faz_external_db_transaction is set, and MySQL's
+			// START TRANSACTION commits the one already open, so without the
+			// flag each banner was committed on its own and the ROLLBACK below
+			// undid nothing.
 			$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$tx_started = true;
+			$tx_started  = true;
+			$had_tx_flag = array_key_exists( 'faz_external_db_transaction', $GLOBALS );
+			$tx_flag     = $had_tx_flag ? $GLOBALS['faz_external_db_transaction'] : null;
+			$GLOBALS['faz_external_db_transaction'] = true;
 			foreach ( $data as $_banner ) {
 				$object = $this->prepare_item_for_database( $_banner );
 				$result = $object->save();
-				if ( false === $result ) {
+				// A create whose INSERT failed answers 0, not false. Inside the
+				// shared transaction that failure may already have rolled back
+				// the banners saved before it (InnoDB undoes the whole
+				// transaction on a deadlock), so it must fail the batch too.
+				if ( false === $result || (int) $result <= 0 ) {
 					$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$tx_started = false;
+					$this->restore_transaction_flag( $had_tx_flag, $tx_flag );
 					return new WP_Error( 'fazcookie_rest_db_error', __( 'Failed to save banner during bulk update.', 'faz-cookie-manager' ), array( 'status' => 500 ) );
 				}
 				$item_objects[] = $object;
 			}
 			$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$tx_started = false;
+			$this->restore_transaction_flag( $had_tx_flag, $tx_flag );
 			foreach ( $item_objects as $item ) {
 				$response  = $this->prepare_item_for_response( $item, $request );
 				$objects[] = $this->prepare_response_for_collection( $response );
@@ -410,8 +440,24 @@ class Api extends Rest_Controller {
 			if ( $tx_started ) {
 				global $wpdb;
 				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$this->restore_transaction_flag( $had_tx_flag, $tx_flag );
 			}
 			return new WP_Error( $e->getCode(), $e->getMessage(), array( 'status' => $e->getCode() ) );
+		}
+	}
+
+	/**
+	 * Put faz_external_db_transaction back as it was before bulk() set it.
+	 *
+	 * @param bool  $had_flag Whether the flag was set before.
+	 * @param mixed $value    Its value then.
+	 * @return void
+	 */
+	private function restore_transaction_flag( $had_flag, $value ) {
+		if ( $had_flag ) {
+			$GLOBALS['faz_external_db_transaction'] = $value;
+		} else {
+			unset( $GLOBALS['faz_external_db_transaction'] );
 		}
 	}
 
@@ -739,25 +785,38 @@ class Api extends Rest_Controller {
 	/**
 	 * Prepare a single item for create or update.
 	 *
-	 * @param  WP_REST_Request $request Request object.
+	 * The request is merged into the banner: a field it carries replaces the
+	 * stored one, a field it omits keeps what the banner already has (the
+	 * stored row on update, the model defaults on create). Calling every
+	 * setter unconditionally turned an omitted field into null, and null into
+	 * an empty name, default settings and contents, and a cleared status and
+	 * default flag — a PUT that only meant to change the status wiped the
+	 * banner. A field sent as false or '' is a value, and is written.
+	 *
+	 * @param  WP_REST_Request|array $request Request object, or one item of a bulk request.
 	 * @return Banner
 	 */
 	public function prepare_item_for_database( $request ) {
 		$id     = isset( $request['id'] ) ? absint( $request['id'] ) : 0;
 		$object = new Banner( $id );
-		$object->set_name( $request['name'] );
-		$object->set_default( $request['default'] );
-		$object->set_status( $request['status'] );
-		$object->set_settings( $request['properties'] );
-		$object->set_contents( $request['contents'] );
-		// Multi-banner geo-routing (1.13.18+). Both fields are optional in the
-		// request — un-supplied means "leave as-is on update / default on
-		// create", so legacy clients that don't send them keep working.
-		if ( isset( $request['target_countries'] ) ) {
-			$object->set_target_countries( $request['target_countries'] );
+		$fields = array(
+			'name'             => array( 'set_name', 'name' ),
+			'default'          => array( 'set_default', 'banner_default' ),
+			'status'           => array( 'set_status', 'status' ),
+			'properties'       => array( 'set_settings', 'settings' ),
+			'contents'         => array( 'set_contents', 'contents' ),
+			'target_countries' => array( 'set_target_countries', 'target_countries' ),
+			'priority'         => array( 'set_priority', 'priority' ),
+		);
+		$columns = array();
+		foreach ( $fields as $field => list( $setter, $column ) ) {
+			if ( isset( $request[ $field ] ) ) {
+				$object->{$setter}( $request[ $field ] );
+				$columns[] = $column;
+			}
 		}
-		if ( isset( $request['priority'] ) ) {
-			$object->set_priority( $request['priority'] );
+		if ( $id ) {
+			$object->set_update_columns( $columns );
 		}
 		return $object;
 	}
