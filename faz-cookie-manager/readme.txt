@@ -4,7 +4,7 @@ Donate link: https://buymeacoffee.com/fabiodalez
 Tags: cookie, gdpr, ccpa, consent, privacy
 Requires at least: 5.0
 Tested up to: 7.2
-Stable tag: 1.42.0
+Stable tag: 1.43.0
 Requires PHP: 7.4
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -30,6 +30,7 @@ Most cookie consent plugins follow the same pattern: a free version with cripple
 * **Google Consent Mode v2** -- all 7 consent signals sent to Google tags. No premium required.
 * **IAB TCF v2.3** -- full Transparency and Consent Framework API and UI. Operating as a recognised CMP needs your own registered IAB Europe CMP ID; without one the TCF interface stays inactive and no TC string is produced, so invalid signals are never broadcast to vendors.
 * **Script blocking** -- mark a script `type="text/plain" data-faz-category="analytics"` to hold it until that category is accepted; it runs on its own as soon as consent is granted, and on every later page load.
+* **Per-service consent** -- optionally give each service its own switch inside a category, so a visitor can accept OpenStreetMap and decline YouTube. Off by default; turn it on under Settings → Consent granularity. A per-cookie level is available on top of it.
 * **Geo-targeting and 180+ languages** -- serve the right banner per region and translate every string, or use a built-in translation.
 * **Guided setup wizard** -- a first-run wizard detects your environment (multilingual plugin, page cache, WooCommerce, existing consent data) and configures jurisdiction-appropriate defaults, explaining each choice in plain language. Existing sites are treated as already set up and are never nagged.
 * **A/B test your consent banner** -- run two or more existing banners with a persistent random split and read the accept rate per variant. Only active, independently compliant banners take part, so improving your wording can never quietly become a dark pattern. Off by default.
@@ -247,6 +248,10 @@ To replace the floating widget, put the link on every page and disable **Banner 
 
 No. A hosting cron that calls WordPress’s `wp-cron.php` runs the plugin’s scheduled events too. If your host already provides that job, do not add a duplicate. **System Status → Cron Jobs** includes a cPanel example and explains how to check the next scheduled times.
 
+= Can I hide the banner for administrators or other user roles? =
+
+Yes. Under Settings → Banner Control, tick the roles in **Hide the banner for these user roles**. A logged-in person with one of those roles is no longer shown the banner. Hiding the banner records no consent and changes no blocking rule: scripts and cookies are handled for them as for a visitor who has not answered, and a choice they already made in that browser still applies. They can still make or change a choice from the cookie settings button, where the banner has one or the visitor's jurisdiction requires it, and from a cookie settings link or shortcode on the page. On AMP pages those controls appear only once a choice is stored. The setting does nothing under Cache Compatibility Mode or the cache-safe jurisdiction bootstrap, because both serve the same page to every visitor.
+
 = Why can I not see the banner after changing its privacy law? =
 
 A saved choice normally keeps the banner closed. Use the revisit control to reopen preferences. With Geo-Targeting on, visitors who need opt-in consent receive an opt-in version of your CCPA banner when no GDPR banner applies; an unknown country receives the protective fallback too. Its look and policy links are preserved.
@@ -416,6 +421,8 @@ Listen for `fazcookie_consent_ready` on `document`. It announces the initial con
 
 `e.detail` is `{ accepted: [slug, ...], rejected: [slug, ...], action: 'init' | 'restore' | 'gpc' | 'update' }` -- `init` on a first visit before any choice, `restore` for a visitor whose choice was already stored, `gpc` when a Global Privacy Control signal was auto-applied, and `update` right after the visitor accepts, rejects or saves preferences. Register the listener before the plugin's script runs, for example from an inline `<script>` in the head.
 
+The event carries **category slugs only**. With per-service consent on, a visitor can accept a category and still decline one service inside it, and the event does not say so: read `getFazConsent().services` (service id → `true`/`false`) or `getFazCookieConsent('cookie_name')` for that level of detail. See the next question.
+
 One caveat on timing: the event tells you the consent state, which is not the same as the plugin having already re-activated the scripts it was blocking. That unblock pass runs shortly afterwards. Your own code can act immediately; if you depend on a resource the plugin itself gated (a `data-faz-category` script or iframe), wait for it rather than assuming it is live in the same tick.
 
 Use `fazcookie_consent_update` instead when you want to react to a **change**: it fires when the visitor accepts, rejects or saves preferences, and not on a plain page load by someone who already decided. A snippet that sends an analytics event belongs there, or it would fire on every page view.
@@ -528,6 +535,16 @@ The full changelog (every release back to 1.0.0) lives at:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/blob/main/CHANGELOG.md
 and on the GitHub Releases page:
 https://github.com/fabiodalez-dev/FAZ-Cookie-Manager/releases
+
+= 1.43.0 =
+* Added: Settings → Banner Control can hide the first notice from chosen user roles. Blocking stays on, no consent is recorded for them, and the preference center stays reachable from the revisit button or a cookie-settings link; on AMP pages only once a choice is stored (#240).
+* Added: the plugin's name in the cookie policy disclaimer can link to its page; off by default (#434).
+* Added: the admin screens warn when one of the plugin's tables is not on InnoDB, and give the statement that converts it.
+* Changed: per-service consent has its own Consent granularity card in Settings, and the Cookies page names the services that could each have a switch (#252).
+* Fixed: with Cache-safe jurisdiction bootstrap on, Google Analytics counted a new user and session on every page, because the cookie cleanup ran before the jurisdiction was resolved (1.28.0 to 1.42.0).
+* Fixed: Reject released a script held under a category the banner does not show, such as WooCommerce order attribution (#433). Hidden categories now follow the visitor's law, Global Privacy Control and Do Not Sell.
+* Fixed: closing the preference center without saving now discards the changed switches (#432).
+* Fixed: creating a banner is a single database transaction, so a failed create leaves no banner behind on InnoDB tables; on MyISAM a failed step cannot be undone, which the new notice reports (#431).
 
 = 1.42.0 =
 * Added: the banner can follow the language of the page instead of the browser's, for sites translated by a plugin FAZ does not detect (Languages → Banner language follows) (#424).
